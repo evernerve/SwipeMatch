@@ -174,12 +174,12 @@ service cloud.firestore {
 **Issue:**
 ```typescript
 // .env file contains actual Firebase credentials
-VITE_FIREBASE_API_KEY=AIzaSyC18XDo55XZ6AjIsvkk5cSQeeuz_qtNyhA
+VITE_FIREBASE_API_KEY=your_api_key_here
 VITE_FIREBASE_PROJECT_ID=hikematch42
 
 // scripts/updateTrails.ts has hardcoded config
 const firebaseConfig = {
-  apiKey: "AIzaSyBdABsUO9CvnuaLyYvMTLpGkiKLKwB9dGQ",
+  apiKey: "your_api_key_here",
   authDomain: "hikematch42.firebaseapp.com",
   projectId: "hikematch42",
   // ...
