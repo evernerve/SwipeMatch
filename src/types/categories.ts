@@ -7,8 +7,7 @@ export type CategoryType = 'hikes' | 'movies' | 'tv' | 'restaurants';
 export interface CategoryConfig {
   id: CategoryType;
   name: string;
-  icon: string;
-  color: string;
+  shortName: string;
   description: string;
   enabled: boolean;
 }
@@ -17,32 +16,28 @@ export const CATEGORIES: CategoryConfig[] = [
   {
     id: 'hikes',
     name: 'Hiking Trails',
-    icon: '🏔️',
-    color: 'bg-green-500',
+    shortName: 'Hikes',
     description: 'Discover amazing hiking trails',
     enabled: true
   },
   {
     id: 'movies',
     name: 'Movies',
-    icon: '🎬',
-    color: 'bg-red-500',
+    shortName: 'Movies',
     description: 'Find movies you\'ll love',
     enabled: true
   },
   {
     id: 'tv',
     name: 'TV Shows',
-    icon: '📺',
-    color: 'bg-purple-500',
+    shortName: 'TV',
     description: 'Explore TV shows to binge',
     enabled: true
   },
   {
     id: 'restaurants',
     name: 'Restaurants',
-    icon: '🍽️',
-    color: 'bg-orange-500',
+    shortName: 'Food',
     description: 'Discover great places to eat',
     enabled: true
   }
@@ -152,16 +147,4 @@ export function isRestaurantData(data: any): data is RestaurantData {
 // Helper to get category from item
 export function getCategoryFromItem(item: SwipeItem): CategoryType {
   return item.category;
-}
-
-// Helper to get color for category
-export function getCategoryColor(category: CategoryType): string {
-  const config = CATEGORIES.find(c => c.id === category);
-  return config?.color || 'gray';
-}
-
-// Helper to get icon for category
-export function getCategoryIcon(category: CategoryType): string {
-  const config = CATEGORIES.find(c => c.id === category);
-  return config?.icon || '❓';
 }

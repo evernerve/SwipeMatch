@@ -1,3 +1,5 @@
+import { CircleCheck, Info, TriangleAlert } from 'lucide-react';
+
 interface ConfirmModalProps {
   isOpen: boolean;
   title: string;
@@ -21,46 +23,24 @@ export default function ConfirmModal({
 }: ConfirmModalProps) {
   if (!isOpen) return null;
 
-  const iconMap = {
-    warning: '⚠️',
-    info: 'ℹ️',
-    success: '✅'
-  };
-
-  const colorMap = {
-    warning: 'text-orange-600',
-    info: 'text-blue-600',
-    success: 'text-green-600'
-  };
+  const Icon = { warning: TriangleAlert, info: Info, success: CircleCheck }[type];
+  const color = {
+    warning: 'bg-coral-50 text-coral-600',
+    info: 'bg-gray-100 text-ink',
+    success: 'bg-primary-50 text-primary-600'
+  }[type];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-50">
-      <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 animate-fadeIn">
-        <div className="text-center mb-4">
-          <span className="text-5xl">{iconMap[type]}</span>
-        </div>
-        
-        <h2 className={`text-2xl font-bold text-center mb-3 ${colorMap[type]}`}>
-          {title}
-        </h2>
-        
-        <p className="text-gray-700 text-center mb-6">
-          {message}
-        </p>
-        
-        <div className="flex gap-3">
-          <button
-            onClick={onCancel}
-            className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-3 px-6 rounded-lg transition duration-200"
-          >
-            {cancelText}
-          </button>
-          <button
-            onClick={onConfirm}
-            className="flex-1 bg-green-500 hover:bg-green-600 text-white font-semibold py-3 px-6 rounded-lg transition duration-200 shadow-md hover:shadow-lg"
-          >
-            {confirmText}
-          </button>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-5 backdrop-blur-sm">
+      <div className="animate-fadeIn w-full max-w-sm rounded-[32px] bg-white p-6 text-center shadow-lift">
+        <span className={`mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full ${color}`}>
+          <Icon size={26} strokeWidth={2.2} />
+        </span>
+        <h2 className="text-[22px] font-bold tracking-[-0.025em]">{title}</h2>
+        <p className="mb-6 mt-2 text-[15px] leading-relaxed text-gray-600">{message}</p>
+        <div className="flex gap-2.5">
+          <button onClick={onCancel} className="btn-secondary flex-1 px-4">{cancelText}</button>
+          <button onClick={onConfirm} className="btn-primary flex-1 px-4">{confirmText}</button>
         </div>
       </div>
     </div>

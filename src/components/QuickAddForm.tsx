@@ -123,7 +123,7 @@ export function QuickAddForm({ category, onSubmit, onCancel, loading }: QuickAdd
                 className="text-xs px-2 py-0.5 bg-purple-100 text-purple-700 hover:bg-purple-200 rounded transition-colors"
                 disabled={loading}
               >
-                🔍 Search Images
+                Search Images
               </button>
             )}
           </div>
@@ -175,7 +175,7 @@ export function QuickAddForm({ category, onSubmit, onCancel, loading }: QuickAdd
           className="ml-3 opacity-0 group-hover:opacity-100 text-sm text-blue-600 hover:text-blue-700 transition-opacity"
           disabled={loading}
         >
-          {isEditing ? '✓' : '✏️'}
+          {isEditing ? 'Done' : 'Edit'}
         </button>
       </div>
     );
@@ -186,7 +186,7 @@ export function QuickAddForm({ category, onSubmit, onCancel, loading }: QuickAdd
         {/* Header */}
         <div className="border-b border-gray-200 pb-4">
           <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-            🤖 AI-Assisted Quick Add
+            AI-Assisted Quick Add
           </h3>
           <p className="text-sm text-gray-600 mt-1">
             Use any AI assistant to help you add items quickly
@@ -203,7 +203,7 @@ export function QuickAddForm({ category, onSubmit, onCancel, loading }: QuickAdd
               onClick={handleCopyPrompt}
               className="px-3 py-1.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
             >
-              📋 Copy Prompt
+              Copy Prompt
             </button>
           </div>
 
@@ -215,7 +215,7 @@ export function QuickAddForm({ category, onSubmit, onCancel, loading }: QuickAdd
 
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
             <p className="text-sm text-blue-800">
-              💡 <strong>Tip:</strong> Paste this into ChatGPT, Claude, Gemini, or any AI assistant. 
+              <strong>Tip:</strong> Paste this into ChatGPT, Claude, Gemini, or any AI assistant. 
               You can add the show name to the prompt before pasting.
             </p>
           </div>
@@ -237,7 +237,7 @@ export function QuickAddForm({ category, onSubmit, onCancel, loading }: QuickAdd
 
           {parseResult && !parseResult.success && (
             <div className="bg-red-50 border border-red-200 rounded-lg p-3">
-              <p className="text-sm font-medium text-red-800">⚠️ Parsing Issues:</p>
+              <p className="text-sm font-medium text-red-800">Parsing Issues:</p>
               <ul className="mt-2 space-y-1">
                 {parseResult.errors.map((error, i) => (
                   <li key={i} className="text-sm text-red-700">• {error}</li>
@@ -274,7 +274,7 @@ export function QuickAddForm({ category, onSubmit, onCancel, loading }: QuickAdd
       {/* Header */}
       <div className="border-b border-gray-200 pb-4">
         <h3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-          ✨ Preview Extracted Data
+          Preview Extracted Data
         </h3>
         <p className="text-sm text-gray-600 mt-1">
           Review and edit the information before submitting
@@ -313,7 +313,7 @@ export function QuickAddForm({ category, onSubmit, onCancel, loading }: QuickAdd
 
           {parseResult.warnings.length > 0 && (
             <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
-              <p className="text-sm font-medium text-yellow-800">⚠️ Warnings:</p>
+              <p className="text-sm font-medium text-yellow-800">Warnings:</p>
               <ul className="mt-1 space-y-1">
                 {parseResult.warnings.map((warning, i) => (
                   <li key={i} className="text-sm text-yellow-700">• {warning}</li>
@@ -325,7 +325,7 @@ export function QuickAddForm({ category, onSubmit, onCancel, loading }: QuickAdd
           {parseResult.missing.length > 0 && (
             <details className="bg-gray-50 border border-gray-200 rounded-lg p-3">
               <summary className="text-sm font-medium text-gray-700 cursor-pointer">
-                ℹ️ Missing optional fields ({parseResult.missing.length})
+                Missing optional fields ({parseResult.missing.length})
               </summary>
               <ul className="mt-2 space-y-1">
                 {parseResult.missing.map((field, i) => (
@@ -471,7 +471,7 @@ export function QuickAddForm({ category, onSubmit, onCancel, loading }: QuickAdd
             category === 'movies' ? editedData.title :
             false
           ) || loading}
-          className="px-4 py-2 text-sm font-medium text-white bg-gradient-to-r from-blue-500 to-purple-600 rounded-lg hover:from-blue-600 hover:to-purple-700 disabled:from-gray-300 disabled:to-gray-300 disabled:cursor-not-allowed transition-all"
+          className="px-4 py-2 text-sm font-medium text-white bg-ink rounded-full disabled:opacity-50 disabled:cursor-not-allowed transition-all"
         >
           {loading ? 'Creating...' : '✓ Create Card'}
         </button>

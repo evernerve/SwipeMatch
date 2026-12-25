@@ -13,8 +13,8 @@ export default defineConfig({
         name: 'SwipeMatch',
         short_name: 'SwipeMatch',
         description: 'Swipe on hikes, films, series and restaurants, and match with friends',
-        theme_color: '#10b981',
-        background_color: '#ffffff',
+        theme_color: '#F6F5F1',
+        background_color: '#F6F5F1',
         display: 'standalone',
         icons: [
           {

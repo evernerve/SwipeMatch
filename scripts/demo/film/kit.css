@@ -1,0 +1,24 @@
+:root { --ink: #101814; --paper: #F6F5F1; --leaf: #1DB870; --coral: #FF6B57; }
+* { box-sizing: border-box; margin: 0; }
+body { width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); color: var(--ink);
+  font-family: 'Inter Variable'; font-optical-sizing: auto; -webkit-font-smoothing: antialiased; }
+#stage, .layer { position: absolute; inset: 0; overflow: hidden; }
+.at { position: absolute; left: 50%; top: 50%; }
+.big { position: absolute; font-weight: 740; letter-spacing: -.045em; line-height: .98; white-space: nowrap; }
+.bubble { position: absolute; left: 50%; top: 50%; font-size: 76px; font-weight: 560; letter-spacing: -.035em; line-height: 1;
+  padding: 38px 56px 44px; border-radius: 68px; white-space: nowrap; }
+.phone { position: absolute; left: 50%; top: 50%; width: 838px; height: 1756px; margin: -878px 0 0 -419px; border-radius: 146px;
+  background: linear-gradient(100deg, #5b605d, #1c201e 6%, #0a0c0b 14%, #0a0c0b 86%, #1c201e 94%, #6b706d); padding: 26px;
+  box-shadow: 0 0 0 3px #00000030, 0 60px 90px -30px #10181466, 0 160px 220px -60px #1018148c; }
+.screen { position: relative; width: 786px; height: 1704px; border-radius: 122px; overflow: hidden; background: var(--paper); }
+.screen img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.island { position: absolute; left: 50%; top: 24px; width: 246px; height: 70px; margin-left: -123px; border-radius: 40px; background: #000; }
+.status { position: absolute; left: 0; right: 0; top: 34px; height: 52px; display: flex; justify-content: space-between; align-items: center;
+  padding: 0 58px 0 78px; font-size: 34px; font-weight: 650; letter-spacing: -.02em; }
+.home { position: absolute; left: 50%; bottom: 16px; width: 270px; height: 10px; margin-left: -135px; border-radius: 9px; background: currentColor; }
+.touch { position: absolute; width: 104px; height: 104px; margin: -52px; border-radius: 50%; background: #10181440; border: 5px solid #ffffffd0; box-shadow: 0 6px 24px #0004; }
+.back { position: absolute; inset: 0; border-radius: 146px; display: grid; place-items: center; transform: scaleX(-1); background: linear-gradient(130deg, #2b3a32, #101814 60%); box-shadow: inset 0 0 0 5px #ffffff1c; }
+.glare { position: absolute; inset: 0; background: linear-gradient(115deg, #ffffff26, #fff0 34%); }
+.card { position: absolute; left: 50%; top: 50%; border-radius: 44px; object-fit: cover; box-shadow: 0 50px 90px -30px #10181480; }
+.name { position: absolute; font-size: 40px; font-weight: 620; letter-spacing: -.02em; display: flex; align-items: center; gap: 16px; }
+.name i { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 26px; color: #fff; }

@@ -1,4 +1,6 @@
 import { useState, FormEvent } from 'react';
+import { CircleAlert } from 'lucide-react';
+import Logo from './Logo';
 import { signIn, signUp } from '../lib/firestoreHelpers';
 import { 
   getAuthErrorMessage, 
@@ -147,47 +149,35 @@ export default function AuthForm({ onAuthSuccess }: AuthFormProps) {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-500 to-blue-500 px-3 sm:px-4 py-6 sm:py-8">
-      <div className="bg-white/90 backdrop-blur-lg rounded-2xl sm:rounded-3xl shadow-2xl p-5 sm:p-8 w-full max-w-md border border-gray-100">
-        {/* Logo/Header */}
-        <div className="text-center mb-5 sm:mb-8">
-          <div className="inline-block p-3 sm:p-4 bg-gradient-to-br from-primary-500 to-forest-600 rounded-xl sm:rounded-2xl mb-3 sm:mb-4 shadow-nature">
-            <h1 className="text-4xl sm:text-5xl">✨</h1>
-          </div>
-          <h1 className="text-3xl sm:text-4xl font-bold bg-gradient-to-r from-primary-600 to-forest-700 bg-clip-text text-transparent mb-1 sm:mb-2">SwipeMatch</h1>
-          <p className="text-sm sm:text-base text-gray-600 font-medium">Swipe, Match, Experience Together</p>
+    <div className="grid min-h-dvh place-items-center px-5 py-10" style={{ paddingTop: 'calc(var(--safe-top) + 24px)' }}>
+      <div className="w-full max-w-sm">
+        <div className="mb-8 text-center">
+          <Logo className="mx-auto mb-4 h-24 w-24" />
+          <h1 className="text-[44px] font-extrabold leading-none tracking-[-0.05em]">SwipeMatch</h1>
+          <p className="mt-3 text-[17px] text-gray-500">Swipe, match, experience together</p>
         </div>
 
         {/* Toggle between Login/Signup */}
-        <div className="flex mb-4 sm:mb-6 bg-primary-50 rounded-lg sm:rounded-xl p-1 sm:p-1.5 border border-primary-200">
-          <button
-            type="button"
-            onClick={toggleMode}
-            className={`flex-1 py-2 sm:py-2.5 rounded-md sm:rounded-lg font-semibold transition-all duration-200 text-sm sm:text-base ${
-              isLogin
-                ? 'bg-gradient-to-r from-primary-600 to-primary-700 text-white shadow-md'
-                : 'text-gray-600 hover:text-gray-800'
-            }`}
-          >
-            Login
-          </button>
-          <button
-            type="button"
-            onClick={toggleMode}
-            className={`flex-1 py-2 sm:py-2.5 rounded-md sm:rounded-lg font-semibold transition-all duration-200 text-sm sm:text-base ${
-              !isLogin
-                ? 'bg-gradient-to-r from-primary-600 to-primary-700 text-white shadow-md'
-                : 'text-gray-600 hover:text-gray-800'
-            }`}
-          >
-            Sign Up
-          </button>
+        <div className="mb-5 flex rounded-full bg-gray-200/70 p-1">
+          {[true, false].map((login) => (
+            <button
+              key={String(login)}
+              type="button"
+              onClick={() => login !== isLogin && toggleMode()}
+              aria-pressed={login === isLogin}
+              className={`h-10 flex-1 rounded-full text-[15px] font-semibold transition-all ${
+                login === isLogin ? 'bg-white text-ink shadow-card' : 'text-gray-500'
+              }`}
+            >
+              {login ? 'Log in' : 'Sign up'}
+            </button>
+          ))}
         </div>
 
         {/* Error Message */}
         {error && (
-          <div className="mb-3 sm:mb-4 p-2.5 sm:p-3 bg-red-50 border border-red-300 text-red-800 rounded-lg text-xs sm:text-sm flex items-start">
-            <span className="mr-2 flex-shrink-0">⚠️</span>
+          <div className="mb-3 sm:mb-4 p-2.5 sm:p-3 bg-coral-50 text-coral-700 rounded-2xl text-xs sm:text-sm flex items-start">
+            <CircleAlert size={18} className="mr-2 shrink-0" />
             <span className="flex-1">{error}</span>
           </div>
         )}
@@ -197,7 +187,7 @@ export default function AuthForm({ onAuthSuccess }: AuthFormProps) {
           {!isLogin && (
             <>
               <div>
-                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+                <label className="mb-1.5 block text-[14px] font-medium text-gray-600">
                   Display Name
                 </label>
                 <input
@@ -205,10 +195,10 @@ export default function AuthForm({ onAuthSuccess }: AuthFormProps) {
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   onBlur={(e) => validateField('displayName', e.target.value)}
-                  className={`input-field text-sm sm:text-base ${
+                  className={`input-field ${
                     fieldErrors.displayName ? 'border-red-400 focus:ring-red-500' : ''
                   }`}
-                  placeholder="Your hiking name"
+                  placeholder="Your name"
                   required={!isLogin}
                   disabled={loading}
                 />
@@ -218,7 +208,7 @@ export default function AuthForm({ onAuthSuccess }: AuthFormProps) {
               </div>
 
               <div>
-                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+                <label className="mb-1.5 block text-[14px] font-medium text-gray-600">
                   Username
                 </label>
                 <input
@@ -226,10 +216,10 @@ export default function AuthForm({ onAuthSuccess }: AuthFormProps) {
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   onBlur={(e) => validateField('username', e.target.value)}
-                  className={`input-field text-sm sm:text-base ${
+                  className={`input-field ${
                     fieldErrors.username ? 'border-red-400 focus:ring-red-500' : ''
                   }`}
-                  placeholder="hikerlover123"
+                  placeholder="username"
                   required={!isLogin}
                   disabled={loading}
                   autoComplete="username"
@@ -245,7 +235,7 @@ export default function AuthForm({ onAuthSuccess }: AuthFormProps) {
               </div>
 
               <div>
-                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+                <label className="mb-1.5 block text-[14px] font-medium text-gray-600">
                   Email
                 </label>
                 <input
@@ -253,7 +243,7 @@ export default function AuthForm({ onAuthSuccess }: AuthFormProps) {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   onBlur={(e) => validateField('email', e.target.value)}
-                  className={`input-field text-sm sm:text-base ${
+                  className={`input-field ${
                     fieldErrors.email ? 'border-red-400 focus:ring-red-500' : ''
                   }`}
                   placeholder="you@example.com"
@@ -270,7 +260,7 @@ export default function AuthForm({ onAuthSuccess }: AuthFormProps) {
 
           {isLogin && (
             <div>
-              <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+              <label className="mb-1.5 block text-[14px] font-medium text-gray-600">
                 Username
               </label>
               <input
@@ -278,10 +268,10 @@ export default function AuthForm({ onAuthSuccess }: AuthFormProps) {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 onBlur={(e) => validateField('username', e.target.value)}
-                className={`input-field text-sm sm:text-base ${
+                className={`input-field ${
                   fieldErrors.username ? 'border-red-400 focus:ring-red-500' : ''
                 }`}
-                placeholder="hikerlover123"
+                placeholder="username"
                 required
                 disabled={loading}
                 autoComplete="username"
@@ -293,7 +283,7 @@ export default function AuthForm({ onAuthSuccess }: AuthFormProps) {
           )}
 
           <div>
-            <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1">
+            <label className="mb-1.5 block text-[14px] font-medium text-gray-600">
               Password
             </label>
             <input
@@ -301,7 +291,7 @@ export default function AuthForm({ onAuthSuccess }: AuthFormProps) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               onBlur={(e) => validateField('password', e.target.value)}
-              className={`input-field text-sm sm:text-base ${
+              className={`input-field ${
                 fieldErrors.password ? 'border-red-400 focus:ring-red-500' : ''
               }`}
               placeholder="••••••••"
@@ -323,7 +313,7 @@ export default function AuthForm({ onAuthSuccess }: AuthFormProps) {
           <button
             type="submit"
             disabled={loading || Object.keys(fieldErrors).length > 0}
-            className="btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base transition-all"
+            className="btn-primary mt-2 h-[52px] w-full disabled:opacity-50"
           >
             {loading ? (
               <span className="flex items-center justify-center">
@@ -334,7 +324,7 @@ export default function AuthForm({ onAuthSuccess }: AuthFormProps) {
                 {isLogin ? 'Signing in...' : 'Creating account...'}
               </span>
             ) : (
-              isLogin ? 'Login' : 'Sign Up'
+              isLogin ? 'Log in' : 'Create account'
             )}
           </button>
         </form>

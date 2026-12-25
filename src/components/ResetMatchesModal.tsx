@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { CategoryType } from '../types/categories';
+import { ChevronRight } from 'lucide-react';
+import CategoryIcon from './CategoryIcon';
 import ConfirmModal from './ConfirmModal';
 
 interface ResetMatchesModalProps {
@@ -9,13 +11,6 @@ interface ResetMatchesModalProps {
   onClose: () => void;
   onSendRequest: (userId: string, category: CategoryType) => Promise<void>;
 }
-
-const categoryEmojis: Record<CategoryType, string> = {
-  hikes: '🥾',
-  movies: '🎬',
-  tv: '📺',
-  restaurants: '🍽️'
-};
 
 const categoryLabels: Record<CategoryType, string> = {
   hikes: 'Hikes',
@@ -67,9 +62,8 @@ export default function ResetMatchesModal({
     <>
       {/* Category Selection Modal */}
       <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-        <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 max-h-[90vh] overflow-y-auto">
+        <div className="bg-white rounded-[32px] shadow-lift max-w-md w-full p-6 max-h-[90vh] overflow-y-auto">
           <div className="text-center mb-6">
-            <div className="text-4xl mb-3">🔄</div>
             <h2 className="text-2xl font-bold text-gray-800 mb-2">
               Reset Matches
             </h2>
@@ -87,9 +81,9 @@ export default function ResetMatchesModal({
               <button
                 key={category}
                 onClick={() => handleCategorySelect(category)}
-                className="w-full flex items-center gap-4 p-4 bg-gradient-to-r from-primary-50 to-forest-50 hover:from-primary-100 hover:to-forest-100 active:from-primary-200 active:to-forest-200 rounded-xl transition-all duration-200 border-2 border-transparent hover:border-primary focus:outline-none focus:border-primary"
+                className="w-full flex items-center gap-4 p-4 bg-paper hover:bg-gray-100 rounded-2xl transition"
               >
-                <div className="text-3xl">{categoryEmojis[category]}</div>
+                <CategoryIcon category={category} size={24} />
                 <div className="flex-1 text-left">
                   <div className="font-semibold text-gray-800">
                     {categoryLabels[category]}
@@ -98,14 +92,14 @@ export default function ResetMatchesModal({
                     Reset all {categoryLabels[category].toLowerCase()} matches
                   </div>
                 </div>
-                <div className="text-primary text-xl">→</div>
+                <ChevronRight size={20} className="text-gray-400" />
               </button>
             ))}
           </div>
 
           <button
             onClick={onClose}
-            className="w-full py-3 px-4 bg-gray-100 hover:bg-gray-200 active:bg-gray-300 text-gray-800 font-semibold rounded-lg transition"
+            className="btn-secondary w-full"
           >
             Cancel
           </button>

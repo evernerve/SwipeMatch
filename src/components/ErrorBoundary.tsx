@@ -62,14 +62,11 @@ export default class ErrorBoundary extends Component<Props, State> {
 
       // Default fallback UI
       return (
-        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-red-50 to-red-100 px-4">
-          <div className="max-w-2xl w-full bg-white rounded-2xl shadow-2xl p-8">
+        <div className="min-h-screen flex items-center justify-center bg-paper px-4">
+          <div className="max-w-2xl w-full bg-white rounded-[32px] shadow-lift p-8">
             <div className="text-center mb-6">
-              <div className="inline-block p-4 bg-red-100 rounded-full mb-4">
-                <span className="text-6xl">😵</span>
-              </div>
               <h1 className="text-3xl font-bold text-gray-800 mb-2">
-                Oops! Something went wrong
+                Something went wrong
               </h1>
               <p className="text-gray-600">
                 We're sorry for the inconvenience. The app encountered an unexpected error.
@@ -102,13 +99,13 @@ export default class ErrorBoundary extends Component<Props, State> {
             <div className="flex flex-col sm:flex-row gap-3">
               <button
                 onClick={this.handleReset}
-                className="flex-1 bg-gradient-to-r from-primary-600 to-primary-700 text-white font-semibold py-3 px-6 rounded-lg hover:from-primary-700 hover:to-primary-800 transition-all shadow-md"
+                className="btn-primary flex-1"
               >
                 Try Again
               </button>
               <button
                 onClick={() => window.location.href = '/'}
-                className="flex-1 bg-gray-200 text-gray-700 font-semibold py-3 px-6 rounded-lg hover:bg-gray-300 transition-all"
+                className="btn-secondary flex-1"
               >
                 Go to Home
               </button>

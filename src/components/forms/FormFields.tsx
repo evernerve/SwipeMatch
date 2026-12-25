@@ -56,7 +56,7 @@ export function FormField({
             disabled={disabled}
             className="ml-2 text-xs px-2 py-1 bg-purple-100 text-purple-700 hover:bg-purple-200 rounded transition-colors disabled:opacity-50"
           >
-            🔍 Search Images
+            Search Images
           </button>
         )}
       </label>
@@ -99,7 +99,7 @@ export function FormField({
       )}
       
       {warning && !error && (
-        <p className="mt-1 text-xs text-yellow-600">⚠️ {warning}</p>
+        <p className="mt-1 text-xs text-yellow-600">{warning}</p>
       )}
     </div>
   );

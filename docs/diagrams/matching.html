@@ -1,0 +1,20 @@
+<!doctype html><html data-theme="light"><meta charset="utf-8"><link rel="stylesheet" href="style.css">
+<style>.who{position:absolute;top:246px;height:44px;width:300px;display:flex;align-items:center;justify-content:center;gap:14px;font-size:26px;font-weight:650;letter-spacing:-.02em}.life{stroke:var(--line);stroke-width:2.5}
+.step{position:absolute;font-size:20px;line-height:1.35;letter-spacing:-.01em;width:470px;text-align:center}.step b{font-weight:650}.check{position:absolute;left:600px;top:622px;width:400px;background:var(--ink);color:var(--bg);border-radius:24px;padding:20px 26px}.check b{font-size:21px;letter-spacing:-.02em}.check p{font-size:17px;line-height:1.5;opacity:.82}</style>
+<header><h1>Two likes make a match</h1><p class="lead">The second like does the work: Sam’s app looks for friends who liked the same card.</p></header>
+<svg class="lines" viewBox="0 0 1600 960"><defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+<path class="life" d="M250 306V910M800 306V910M1350 306V910"/>
+<path class="wire" d="M250 380H790" marker-end="url(#m)"/>
+<path class="wire" d="M1350 456H810" marker-end="url(#m)"/>
+<path class="wire" d="M1350 532H810" marker-end="url(#m)"/>
+<path class="wire" d="M1350 672H1010" marker-end="url(#m)"/>
+<path class="wire b" d="M800 850H262" marker-end="url(#m)"/><path class="wire b" d="M800 850H1338" marker-end="url(#m)"/><circle cx="800" cy="850" r="13" fill="var(--b)"/>
+<path fill="none" d="M0 0"/></svg>
+<div class="who" style="left:100px"><i class="dot" style="background:var(--a);font-style:normal">A</i>Alex</div><div class="who" style="left:650px">Firestore</div><div class="who" style="left:1200px"><i class="dot" style="background:var(--b);font-style:normal">S</i>Sam</div>
+<p class="step" style="left:290px;top:344px">saves a like for <b>Rose Peak</b></p>
+<p class="step" style="left:840px;top:420px">saves a like for <b>Rose Peak</b></p>
+<p class="step" style="left:840px;top:496px">asks: which friends liked it too?</p>
+<p class="step" style="left:1010px;top:636px;width:340px">creates the match</p>
+<div class="check"><b>The rules check before saving</b><p>Did Alex like it? Did Sam like it?<br>Are they friends? Is Sam one of the two?</p></div>
+<p class="step" style="left:290px;top:812px"><b class="b">It’s a match</b></p><p class="step" style="left:840px;top:812px"><b class="b">It’s a match</b></p>
+<p class="step" style="left:290px;top:866px;color:var(--soft)">live listener, no refresh needed</p><p class="step" style="left:840px;top:866px;color:var(--soft)">live listener, no refresh needed</p></html>

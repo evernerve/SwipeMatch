@@ -3,46 +3,51 @@
 @tailwind utilities;
 
 :root {
-  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
-
-  color-scheme: light dark;
-  color: rgba(0, 0, 0, 0.87);
-  background-color: #ffffff;
-
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  color-scheme: light;
+  font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  margin: 0;
-  display: flex;
-  place-items: center;
-  min-width: 320px;
-  min-height: 100vh;
-  overflow-x: hidden;
-}
-
-#root {
-  width: 100%;
-  min-height: 100vh;
+  @apply m-0 min-w-[320px] bg-paper text-ink;
   overflow-x: hidden;
 }
 
 @layer components {
+  .page {
+    @apply mx-auto w-full max-w-4xl px-4 pt-3 sm:pt-8;
+  }
+
+  .page-title {
+    @apply text-[34px] leading-tight font-bold tracking-[-0.03em];
+  }
+
+  .panel {
+    @apply bg-white rounded-3xl shadow-card overflow-hidden;
+  }
+
   .btn-primary {
-    @apply bg-green-500 hover:bg-green-600 text-white font-semibold py-3 px-6 rounded-lg transition duration-200 shadow-md hover:shadow-lg;
+    @apply inline-flex items-center justify-center gap-2 bg-ink hover:bg-gray-800 text-white font-semibold py-3 px-6 rounded-full transition active:scale-[.98];
   }
 
   .btn-secondary {
-    @apply bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-3 px-6 rounded-lg transition duration-200;
+    @apply inline-flex items-center justify-center gap-2 bg-gray-100 hover:bg-gray-200 text-ink font-semibold py-3 px-6 rounded-full transition active:scale-[.98];
+  }
+
+  .btn-icon {
+    @apply grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gray-100 text-gray-600 transition hover:bg-gray-200 active:scale-95;
   }
 
   .input-field {
-    @apply w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition bg-white text-gray-900;
+    @apply w-full px-4 py-3 rounded-2xl border border-gray-200 bg-white text-ink placeholder:text-gray-400 transition focus:outline-none focus:border-ink;
+  }
+
+  .avatar {
+    @apply grid shrink-0 place-items-center rounded-full font-semibold text-white;
   }
 
   /* Fix autofill styling */
@@ -51,58 +56,48 @@ body {
   input:-webkit-autofill:focus,
   input:-webkit-autofill:active {
     -webkit-box-shadow: 0 0 0 30px white inset !important;
-    -webkit-text-fill-color: #111827 !important;
+    -webkit-text-fill-color: #101814 !important;
     transition: background-color 5000s ease-in-out 0s;
   }
+}
 
-  .card {
-    @apply bg-white rounded-2xl shadow-xl overflow-hidden;
+@layer utilities {
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 }
 
 @keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: scale(0.9);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
 }
 
 @keyframes slideDown {
-  from {
-    opacity: 0;
-    max-height: 0;
-    transform: translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    max-height: 500px;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(-12px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes fade-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+@keyframes rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-.animate-fadeIn {
-  animation: fadeIn 0.2s ease-out;
+.animate-fadeIn,
+.animate-fade-in {
+  animation: fadeIn 0.22s ease-out;
 }
 
 .animate-slideDown {
   animation: slideDown 0.3s ease-out;
 }
 
-.animate-fade-in {
-  animation: fade-in 0.3s ease-out;
+.animate-rise {
+  animation: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fadeIn, .animate-fade-in, .animate-slideDown, .animate-rise { animation: none; }
 }

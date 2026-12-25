@@ -1,6 +1,6 @@
 // Fills the local emulators with made-up people, places and titles for `npm run demo`.
 // Nothing here is real user data, and it refuses to run against a real project.
-import { landscape, poster, table, Palette, Motif, Dish } from './art';
+import { readFileSync } from 'node:fs';
 
 if (!process.env.FIRESTORE_EMULATOR_HOST || !process.env.FIREBASE_AUTH_EMULATOR_HOST) {
   console.error('Demo data only goes into the emulators. Run it with `npm run demo`.');
@@ -17,38 +17,37 @@ const people = [
   { uid: 'demo-kim', username: 'kim', displayName: 'Kim' },
 ];
 
-const dawn: Palette = { sky: ['#31456a', '#d9788a', '#ffd59e'], far: '#6b6f99', mid: '#45547a', near: '#1f3044', sun: '#fff0c2' };
-const noon: Palette = { sky: ['#2f80c9', '#8ec9ea', '#e8f6ee'], far: '#6f93a8', mid: '#4c7f6a', near: '#1f4a37', sun: '#fff7d6' };
-const gold: Palette = { sky: ['#4a5a8a', '#e59a5f', '#ffe3a8'], far: '#8a6f86', mid: '#96603f', near: '#40321f', sun: '#fff2c4' };
+const photo = (name: string) =>
+  `data:image/jpeg;base64,${readFileSync(new URL(`./photos/${name}.jpg`, import.meta.url)).toString('base64')}`;
 
 // Listed in the order they should appear: the app shows the last document ID first.
 const hikes = [
-  ['Mirror Lake Loop', 'An easy loop around a still alpine lake with a jetty for lunch.', 9, 2.5, 'easy', 180, 'Seewald', 55, 65, 'Lake and peaks', 'Lakeside path', noon, true],
-  ['Larch Ridge', 'A golden ridge walk above the treeline with views both ways.', 12, 4.5, 'moderate', 720, 'Oberried', 72, 80, 'Autumn larches', 'Ridge trail', gold, false],
-  ['Sunrise Horn', 'A short, steep climb that pays off before breakfast.', 7, 3.5, 'difficult', 910, 'Hinterau', 88, 95, 'Summit panorama', 'Rocky path', dawn, false],
-  ['Otter Gorge', 'Footbridges and boardwalks along a turquoise stream.', 6, 2, 'easy', 120, 'Klammbach', 38, 45, 'Gorge and stream', 'Boardwalk', noon, false],
-  ['Twin Tarns', 'Two small mountain lakes and a hut known for its cake.', 14, 5, 'moderate', 640, 'Almkirchen', 80, 90, 'Tarns and meadows', 'Mountain trail', dawn, true],
+  ['Rose Peak', 'A steep climb to the ridge that turns pink before breakfast.', 11, 5, 'difficult', 980, 'Hinterau', 88, 95, 'Summit panorama', 'Rocky path', 'rose'],
+  ['Mirror Lake', 'An easy loop around a lake so still it doubles the mountains.', 9, 2.5, 'easy', 180, 'Seewald', 55, 65, 'Lake and peaks', 'Lakeside path', 'lake'],
+  ['Ropewalk Trail', 'Across the gorge on a hanging bridge, back through the pines.', 13, 4.5, 'moderate', 620, 'Oberried', 72, 80, 'Gorge and forest', 'Mountain trail', 'bridge'],
+  ['Twin Falls', 'Two waterfalls, one after the other, and a picnic rock below.', 6, 2, 'easy', 150, 'Klammbach', 38, 45, 'Waterfalls', 'Forest path', 'falls'],
+  ['Fern Hollow', 'Follow the stream uphill until the trees open around the falls.', 8, 3, 'easy', 240, 'Almkirchen', 49, 58, 'Forest stream', 'Riverside path', 'glen'],
 ] as const;
 
-const films: [string, string, string[], number, number, Motif, [string, string, string]][] = [
-  ['The Long Orbit', 'A repair crew has one pass left to bring a silent station home.', ['Sci-Fi', 'Drama'], 118, 7.9, 'orbit', ['#10142b', '#3a2c63', '#f2a65a']],
-  ['Saltwater Summer', 'Two siblings reopen a swimming pier the town gave up on.', ['Comedy', 'Family'], 101, 7.4, 'waves', ['#f4a261', '#1d6f8a', '#ffe8a3']],
-  ['Night Tram', 'The last tram of the night keeps stopping at a station that closed years ago.', ['Mystery', 'Thriller'], 109, 8.1, 'city', ['#1b2450', '#6a3d7c', '#ffd166']],
-  ['Paper Mountains', 'A mapmaker sets out to find a valley that only appears on one chart.', ['Adventure'], 124, 7.7, 'peaks', ['#e76f51', '#264653', '#f4e1c1']],
+const films: [string, string, string[], number, number, string][] = [
+  ['The Long Orbit', 'A repair crew has one pass left to bring a silent station home.', ['Sci-Fi', 'Drama'], 118, 7.9, 'orbit'],
+  ['Saltwater Summer', 'Two siblings reopen a beach club the town gave up on.', ['Comedy', 'Family'], 101, 7.4, 'summer'],
+  ['The Last Watchtower', 'Every night one light answers from a ruin nobody has entered.', ['Mystery', 'Thriller'], 109, 8.1, 'watch'],
+  ['Paper Mountains', 'A mapmaker sets out to find a valley that only appears on one chart.', ['Adventure'], 124, 7.7, 'paper'],
 ];
 
-const series: [string, string, string[], number, string, Motif, [string, string, string]][] = [
-  ['Low Tide', 'A harbour detective reads the secrets the sea leaves behind.', ['Crime'], 3, 'Northlight', 'waves', ['#22333b', '#0a5c66', '#e8d9b5']],
-  ['Second Shift', 'The night staff of a tiny bakery solve everyone else’s problems.', ['Comedy'], 2, 'Cedar', 'eclipse', ['#3d2645', '#a14a3b', '#ffcf7d']],
-  ['Umbrella Office', 'A lost-property clerk returns things people did not know they lost.', ['Drama'], 1, 'Northlight', 'rain', ['#243447', '#5b7c99', '#f26a4b']],
+const series: [string, string, string[], number, string, string][] = [
+  ['Low Tide', 'A harbour detective reads the secrets the sea leaves behind.', ['Crime'], 3, 'Northlight', 'tide'],
+  ['Violet Hour', 'Strangers meet on the same beach on the one night the stars go out.', ['Drama', 'Sci-Fi'], 2, 'Cedar', 'violet'],
+  ['Keeper’s Light', 'A city chef inherits a lighthouse and all of its guests.', ['Comedy'], 1, 'Northlight', 'keeper'],
+  ['Under Pressure', 'Four researchers share one hut and a geyser that refuses to be on time.', ['Comedy', 'Drama'], 2, 'Cedar', 'geyser'],
 ];
 
-const restaurants: [string, string, string[], string, string, number, Dish, [string, string]][] = [
-  ['Noodle Harbour', 'Slow-cooked broth and hand-pulled noodles at a long wooden counter.', ['Japanese', 'Ramen'], '€€', 'Old Town', 4.6, 'ramen', ['#284b63', '#153243']],
-  ['Forno Verde', 'Wood-fired pizza and a courtyard full of herbs.', ['Italian', 'Pizza'], '€€', 'Riverside', 4.4, 'pizza', ['#4f772d', '#31572c']],
-  ['The Daily Leaf', 'Big seasonal salads with bread baked in the morning.', ['Vegetarian'], '€', 'Market Quarter', 4.3, 'salad', ['#d08c60', '#997b66']],
-  ['Little Lantern', 'Dumplings folded to order, with a chilli oil worth the queue.', ['Chinese', 'Dumplings'], '€', 'Station District', 4.7, 'dumplings', ['#9e2a2b', '#540b0e']],
-  ['Marigold Kitchen', 'Generous curries and a warm, noisy room.', ['Indian'], '€€', 'University', 4.5, 'curry', ['#6d597a', '#355070']],
+const restaurants: [string, string, string[], string, string, number, string][] = [
+  ['Noodle Harbour', 'Slow-cooked broth and hand-pulled noodles at a long wooden counter.', ['Japanese', 'Ramen'], '€€', 'Old Town', 4.6, 'ramen'],
+  ['Forno Verde', 'Wood-fired pizza and a courtyard full of herbs.', ['Italian', 'Pizza'], '€€', 'Riverside', 4.4, 'pizza'],
+  ['Little Lantern', 'Dumplings folded to order, with a chilli oil worth the queue.', ['Chinese', 'Dumplings'], '€', 'Station District', 4.7, 'dumplings'],
+  ['The Blue Plate', 'Whatever the market had this morning, piled high.', ['Seasonal', 'Salads'], '€€', 'Market Quarter', 4.3, 'salad'],
 ];
 
 const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
@@ -68,28 +67,27 @@ async function seed() {
     db.doc(`${collection}/${docId}`).set({ id: docId, category, name, image, description, categoryData, createdAt: now });
 
   for (const [i, h] of hikes.entries()) {
-    const [name, description, lengthKm, durationHours, difficulty, elevationGainM, location, distanceFromMunichKm, publicTransportTime, scenery, pathType, palette, lake] = h;
-    await put('trails', 'hikes', id(i, name), name, landscape(i + 3, palette, lake), description, {
+    const [name, description, lengthKm, durationHours, difficulty, elevationGainM, location, distanceFromMunichKm, publicTransportTime, scenery, pathType, image] = h;
+    await put('trails', 'hikes', id(i, name), name, photo(image), description, {
       lengthKm, durationHours, difficulty, elevationGainM, location, distanceFromMunichKm, publicTransportTime, scenery, pathType,
-      specialFeature: 'A made-up trail for the demo.',
       detailedDescription: `${description} The path is well marked from the village, and the descent follows the same valley back to the bus stop.`,
       highlights: ['Signposted from the village', 'Bench at the viewpoint', 'Bus back every hour'],
     });
   }
-  for (const [i, [name, plot, genres, runtime, rating, motif, colors]] of films.entries()) {
-    await put('movies', 'movies', id(i, name), name, poster(i + 11, motif, colors), plot, {
+  for (const [i, [name, plot, genres, runtime, rating, image]] of films.entries()) {
+    await put('movies', 'movies', id(i, name), name, photo(image), plot, {
       title: name, year: 2024, runtime, genres, director: 'Demo Studio', cast: [], rating, voteCount: 0,
       plot, language: 'English', country: 'Demo', tmdbId: 0,
     });
   }
-  for (const [i, [name, plot, genres, seasons, network, motif, colors]] of series.entries()) {
-    await put('tvShows', 'tv', id(i, name), name, poster(i + 21, motif, colors), plot, {
+  for (const [i, [name, plot, genres, seasons, network, image]] of series.entries()) {
+    await put('tvShows', 'tv', id(i, name), name, photo(image), plot, {
       title: name, startYear: 2023, status: 'ongoing', seasons, episodes: seasons * 8, genres,
       creator: 'Demo Studio', cast: [], rating: 8, voteCount: 0, plot, network, tmdbId: 0,
     });
   }
-  for (const [i, [name, description, cuisine, priceRange, location, rating, dish, cloth]] of restaurants.entries()) {
-    await put('restaurants', 'restaurants', id(i, name), name, table(i + 31, dish, cloth), description, {
+  for (const [i, [name, description, cuisine, priceRange, location, rating, image]] of restaurants.entries()) {
+    await put('restaurants', 'restaurants', id(i, name), name, photo(image), description, {
       restaurantName: name, cuisine, priceRange, location, address: 'Demo address', rating, reviewCount: 0,
       specialties: [], dietaryOptions: [], ambiance: ['Casual'],
     });
@@ -122,10 +120,10 @@ async function seed() {
         db.doc(`userSwipes/${uid}/swipes/${itemId}`).set({ userId: uid, itemId, trailId: itemId, category, liked: true, swipedAt: now })
       )
     );
-  await likes(sam.uid, 'hikes', [id(0, hikes[0][0]), id(2, hikes[2][0]), id(4, hikes[4][0])]);
-  await likes(robin.uid, 'hikes', [id(0, hikes[0][0])]);
+  await likes(sam.uid, 'hikes', [id(0, hikes[0][0]), id(1, hikes[1][0]), id(3, hikes[3][0])]);
+  await likes(robin.uid, 'hikes', [id(4, hikes[4][0])]);
   await likes(sam.uid, 'movies', [id(0, films[0][0]), id(2, films[2][0])]);
-  await likes(robin.uid, 'restaurants', [id(0, restaurants[0][0]), id(3, restaurants[3][0])]);
+  await likes(robin.uid, 'restaurants', [id(0, restaurants[0][0]), id(2, restaurants[2][0])]);
   await likes(sam.uid, 'tv', [id(1, series[1][0])]);
 
   console.log(`\nDemo data ready. Log in as "alex" (or "sam") with password "${PASSWORD}".\n`);

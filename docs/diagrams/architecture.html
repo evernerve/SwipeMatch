@@ -1,0 +1,22 @@
+<!doctype html><html data-theme="light"><meta charset="utf-8"><link rel="stylesheet" href="style.css">
+<style>.group{position:absolute;border-radius:36px;background:color-mix(in srgb,var(--ink) 5%,transparent)} .group>p{position:absolute;left:32px;top:24px;font-size:20px;font-weight:600;color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}.chips i{font-style:normal;font-size:17px;font-weight:550;padding:7px 14px;border-radius:99px;background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.wall{position:absolute;left:812px;top:270px;width:250px;height:310px;border-radius:32px;background:var(--b);color:#fff;padding:30px 28px}.wall b{font-size:27px;letter-spacing:-.025em;line-height:1.1;display:block}.wall span{display:block;font-size:18px;line-height:1.4;margin-top:14px}
+[data-theme=dark] .wall{color:#210a06}</style>
+<header><h1>No server. The rules stand guard.</h1><p class="lead">The browser talks straight to Firebase, so every request for data has to pass the security rules.</p></header>
+<div class="group" style="left:80px;top:270px;width:520px;height:470px"><p>In the browser</p></div>
+<div class="node at" style="left:112px;top:334px;width:456px"><b>React pages</b><div class="chips"><i>Discover</i><i>Matches</i><i>Friends</i><i>Swipes</i><i>Mine</i></div></div>
+<div class="node at" style="left:112px;top:528px;width:456px"><b>firestoreHelpers.ts</b><span>Login, friends, likes, matches and resets</span></div>
+<div class="wall"><b>firestore.rules</b><span>Are you signed in?</span><span>Is it yours, or a friend’s?</span><span>Did both of you really like it?</span></div>
+<div class="group" style="left:1190px;top:270px;width:330px;height:470px"><p>Firebase</p></div>
+<div class="node at" style="left:1216px;top:334px;width:278px"><b>Firestore</b><span>Cards, swipes, friends and matches</span></div>
+<div class="node at" style="left:1216px;top:606px;width:278px"><b>Auth</b><span>Accounts and passwords</span></div>
+<div class="node at" style="left:80px;top:776px;width:520px;padding:20px 28px"><b>Seed scripts</b><span>Fill the catalogue, run by hand</span></div>
+<svg class="lines" viewBox="0 0 1600 900"><defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+<path class="wire" d="M600 400H800" marker-end="url(#m)"/><path class="wire" d="M1062 400H1204" marker-end="url(#m)"/>
+<path class="wire a" d="M1216 450H1074" marker-end="url(#m)"/><path class="wire a" d="M812 450H612" marker-end="url(#m)"/>
+<path class="wire" d="M600 660H1204" marker-end="url(#m)"/><path class="wire" d="M340 492V516" marker-end="url(#m)"/>
+<path class="wire" d="M600 830H1544Q1560 830 1560 814V416Q1560 400 1544 400H1506" stroke-dasharray="2 9" marker-end="url(#m)"/></svg>
+<p class="tag" style="left:622px;top:364px">reads and writes</p><p class="tag a" style="left:622px;top:464px">live updates</p>
+<p class="tag" style="left:1090px;top:364px">if allowed</p><p class="tag" style="left:622px;top:674px">sign up and log in</p>
+<p class="note at" style="left:622px;top:843px">admin access, so the rules do not apply. Never part of the app.</p></html>

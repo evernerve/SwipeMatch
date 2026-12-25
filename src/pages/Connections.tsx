@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, ReactNode } from 'react';
+import { Clock, RotateCcw, UserMinus, Users } from 'lucide-react';
 import { auth } from '../lib/firebase';
 import {
   sendConnectionRequest,
@@ -18,10 +19,36 @@ import {
   Connection,
   ResetRequest
 } from '../lib/firestoreHelpers';
-import { CategoryType } from '../types/categories';
+import { CATEGORIES, CategoryType } from '../types/categories';
+import Avatar from '../components/Avatar';
 import Toast from '../components/Toast';
 import ConfirmModal from '../components/ConfirmModal';
 import ResetMatchesModal from '../components/ResetMatchesModal';
+import Spinner from '../components/Spinner';
+
+const categoryName = (id: string) => CATEGORIES.find((c) => c.id === id)?.name ?? id;
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mt-6">
+      <h2 className="mb-2.5 text-[17px] font-semibold tracking-tight">{title}</h2>
+      <div className="panel divide-y divide-gray-100">{children}</div>
+    </section>
+  );
+}
+
+function Row({ name, detail, children }: { name: string; detail: string; children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-3 px-4 py-3.5">
+      <Avatar name={name} friend className="h-11 w-11 text-[17px]" />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[16px] font-semibold tracking-tight">{name}</p>
+        <p className="text-[14px] leading-snug text-gray-500">{detail}</p>
+      </div>
+      <div className="flex shrink-0 gap-2">{children}</div>
+    </div>
+  );
+}
 
 export default function Connections() {
   const [username, setUsername] = useState('');
@@ -78,7 +105,7 @@ export default function Connections() {
       
       if (result === 'connected') {
         setToast({ 
-          message: `🎉 You're now connected with @${username}! They had already sent you a request.`, 
+          message: `You're now connected with @${username}! They had already sent you a request.`, 
           type: 'success' 
         });
       } else {
@@ -207,261 +234,109 @@ export default function Connections() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-[calc(100vh-64px)] flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-primary mx-auto mb-4"></div>
-          <p className="text-gray-600 font-medium">Loading connections...</p>
-        </div>
-      </div>
-    );
-  }
+  if (loading) return <Spinner />;
+
+  const smallButton = 'h-10 rounded-full px-4 text-[14px] font-semibold transition active:scale-95';
 
   return (
-    <div className="min-h-[calc(100vh-64px)] bg-gradient-to-br from-primary-50 via-forest-50 to-primary-100 py-4 sm:py-8 px-2 sm:px-4">
-      <div className="max-w-4xl mx-auto">
-        {/* Header */}
-        <div className="text-center mb-4 sm:mb-8">
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-800 mb-1 sm:mb-2">
-            👥 Connections
-          </h1>
-          <p className="text-sm sm:text-base text-gray-600">
-            Connect with friends to see your matches and share recommendations
-          </p>
-        </div>
+    <main className="flex-1 pb-8">
+      <div className="page max-w-2xl">
+        <h1 className="page-title">Friends</h1>
+        <p className="mb-4 text-gray-500">You match with people you know</p>
 
-        {/* Send Invite */}
-        <div className="bg-white rounded-xl shadow-md p-4 sm:p-6 mb-4 sm:mb-6">
-          <h2 className="text-lg sm:text-xl font-bold text-gray-800 mb-3 sm:mb-4">🔗 Send Connection Request</h2>
-          <form onSubmit={handleSendRequest} className="flex flex-col sm:flex-row gap-2 sm:gap-3">
-            <input
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              className="input-field flex-1 text-sm sm:text-base"
-              placeholder="Enter username..."
-              disabled={sending}
-            />
-            <button
-              type="submit"
-              disabled={sending || !username.trim()}
-              className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base whitespace-nowrap"
-            >
-              {sending ? 'Sending...' : 'Send Request'}
-            </button>
-          </form>
-        </div>
+        <form onSubmit={handleSendRequest} className="relative">
+          <input
+            type="text"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            className="input-field h-14 rounded-full border-transparent pl-5 pr-28 shadow-card"
+            placeholder="Add by username"
+            disabled={sending}
+          />
+          <button
+            type="submit"
+            disabled={sending || !username.trim()}
+            className={`${smallButton} absolute right-2 top-2 bg-ink text-white disabled:bg-gray-200 disabled:text-gray-500`}
+          >
+            {sending ? 'Sending' : 'Send'}
+          </button>
+        </form>
 
-        {/* Received Requests */}
         {receivedRequests.length > 0 && (
-          <div className="bg-white rounded-xl shadow-md p-4 sm:p-6 mb-4 sm:mb-6">
-            <h2 className="text-lg sm:text-xl font-bold text-gray-800 mb-3 sm:mb-4">
-              📨 Received Requests ({receivedRequests.length})
-            </h2>
-            <div className="space-y-2 sm:space-y-3">
-              {receivedRequests.map((request) => (
-                <div
-                  key={request.id}
-                  className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-3 sm:p-4 bg-blue-50 rounded-lg gap-3"
-                >
-                  <div>
-                    <p className="font-semibold text-gray-800 text-sm sm:text-base">
-                      {request.fromDisplayName}
-                    </p>
-                    <p className="text-xs sm:text-sm text-gray-600">@{request.fromUsername}</p>
-                  </div>
-                  <div className="flex gap-2 sm:gap-2">
-                    <button
-                      onClick={() => setActionRequest({ id: request.id, action: 'accept' })}
-                      className="bg-green-500 hover:bg-green-600 active:bg-green-700 text-white font-semibold py-2 px-3 sm:px-4 rounded-lg transition text-sm flex-1 sm:flex-none"
-                    >
-                      ✓ Accept
-                    </button>
-                    <button
-                      onClick={() => setActionRequest({ id: request.id, action: 'reject' })}
-                      className="bg-gray-300 hover:bg-gray-400 active:bg-gray-500 text-gray-800 font-semibold py-2 px-3 sm:px-4 rounded-lg transition text-sm flex-1 sm:flex-none"
-                    >
-                      ✗ Reject
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          <Group title="Wants to connect">
+            {receivedRequests.map((request) => (
+              <Row key={request.id} name={request.fromDisplayName} detail={`@${request.fromUsername}`}>
+                <button onClick={() => setActionRequest({ id: request.id, action: 'reject' })} className={`${smallButton} bg-gray-100 text-gray-700`}>
+                  Decline
+                </button>
+                <button onClick={() => setActionRequest({ id: request.id, action: 'accept' })} className={`${smallButton} bg-ink text-white`}>
+                  Accept
+                </button>
+              </Row>
+            ))}
+          </Group>
         )}
 
-        {/* Sent Requests */}
-        {sentRequests.length > 0 && (
-          <div className="bg-white rounded-xl shadow-md p-4 sm:p-6 mb-4 sm:mb-6">
-            <h2 className="text-lg sm:text-xl font-bold text-gray-800 mb-3 sm:mb-4">
-              📤 Sent Requests ({sentRequests.length})
-            </h2>
-            <div className="space-y-2 sm:space-y-3">
-              {sentRequests.map((request) => (
-                <div
-                  key={request.id}
-                  className="flex items-center justify-between p-3 sm:p-4 bg-yellow-50 rounded-lg"
-                >
-                  <div>
-                    <p className="font-semibold text-gray-800 text-sm sm:text-base">
-                      {request.toUsername}
-                    </p>
-                    <p className="text-xs sm:text-sm text-gray-600">Pending...</p>
-                  </div>
-                  <span className="text-gray-400 text-xl sm:text-2xl">⏳</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Connected Friends */}
-        <div className="bg-white rounded-xl shadow-md p-4 sm:p-6">
-          <h2 className="text-lg sm:text-xl font-bold text-gray-800 mb-3 sm:mb-4">
-            ✅ Connected ({connections.length})
-          </h2>
-          {connections.length === 0 ? (
-            <div className="text-center py-6 sm:py-8">
-              <span className="text-5xl sm:text-6xl mb-3 sm:mb-4 block">🤝</span>
-              <p className="text-sm sm:text-base text-gray-600">No connections yet</p>
-              <p className="text-xs sm:text-sm text-gray-500 mt-2">
-                Send a request to start matching with friends!
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
-              {connections.map((connection, index) => (
-                <div
-                  key={index}
-                  className="flex items-center gap-3 p-3 sm:p-4 bg-green-50 rounded-lg group"
-                >
-                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-primary text-white rounded-full flex items-center justify-center font-bold text-base sm:text-lg flex-shrink-0">
-                    {connection.connectedDisplayName.charAt(0).toUpperCase()}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-gray-800 text-sm sm:text-base truncate">
-                      {connection.connectedDisplayName}
-                    </p>
-                    <p className="text-xs sm:text-sm text-gray-600 truncate">
-                      @{connection.connectedUsername}
-                    </p>
-                  </div>
-                  <div className="flex gap-2 flex-shrink-0">
-                    <button
-                      onClick={() => openResetModal(connection.connectedUserId, connection.connectedDisplayName)}
-                      className="bg-orange-100 hover:bg-orange-200 active:bg-orange-300 text-orange-700 font-semibold py-2 px-3 rounded-lg transition text-xs sm:text-sm whitespace-nowrap"
-                      title="Reset matches"
-                    >
-                      🔄
-                    </button>
-                    <button
-                      onClick={() => setConnectionToRemove({ userId: connection.connectedUserId, name: connection.connectedDisplayName })}
-                      className="bg-red-100 hover:bg-red-200 active:bg-red-300 text-red-700 font-semibold py-2 px-3 rounded-lg transition text-xs sm:text-sm whitespace-nowrap"
-                      title="Remove connection"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Received Reset Requests */}
         {receivedResetRequests.length > 0 && (
-          <div className="bg-white rounded-xl shadow-md p-4 sm:p-6 mt-4 sm:mt-6">
-            <h2 className="text-lg sm:text-xl font-bold text-gray-800 mb-3 sm:mb-4">
-              🔄 Reset Requests ({receivedResetRequests.length})
-            </h2>
-            <div className="space-y-2 sm:space-y-3">
-              {receivedResetRequests.map((request) => {
-                const categoryEmoji = 
-                  request.category === 'hikes' ? '🥾' :
-                  request.category === 'movies' ? '🎬' :
-                  request.category === 'tv' ? '📺' : '🍽️';
-                const categoryLabel =
-                  request.category === 'hikes' ? 'Hikes' :
-                  request.category === 'movies' ? 'Movies' :
-                  request.category === 'tv' ? 'TV Shows' : 'Restaurants';
-                
-                return (
-                  <div
-                    key={request.id}
-                    className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-3 sm:p-4 bg-orange-50 rounded-lg gap-3"
-                  >
-                    <div>
-                      <p className="font-semibold text-gray-800 text-sm sm:text-base">
-                        {categoryEmoji} {request.fromDisplayName} wants to reset {categoryLabel}
-                      </p>
-                      <p className="text-xs sm:text-sm text-gray-600">
-                        All mutual matches and swipes will be cleared
-                      </p>
-                    </div>
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => setResetActionRequest({ id: request.id, action: 'accept' })}
-                        className="bg-orange-500 hover:bg-orange-600 active:bg-orange-700 text-white font-semibold py-2 px-3 sm:px-4 rounded-lg transition text-sm flex-1 sm:flex-none"
-                      >
-                        ✓ Reset
-                      </button>
-                      <button
-                        onClick={() => setResetActionRequest({ id: request.id, action: 'reject' })}
-                        className="bg-gray-300 hover:bg-gray-400 active:bg-gray-500 text-gray-800 font-semibold py-2 px-3 sm:px-4 rounded-lg transition text-sm flex-1 sm:flex-none"
-                      >
-                        ✗ Decline
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          <Group title="Start over together?">
+            {receivedResetRequests.map((request) => (
+              <Row key={request.id} name={request.fromDisplayName} detail={`Clear matches and swipes: ${categoryName(request.category)}`}>
+                <button onClick={() => setResetActionRequest({ id: request.id, action: 'reject' })} className={`${smallButton} bg-gray-100 text-gray-700`}>
+                  Decline
+                </button>
+                <button onClick={() => setResetActionRequest({ id: request.id, action: 'accept' })} className={`${smallButton} bg-ink text-white`}>
+                  Reset
+                </button>
+              </Row>
+            ))}
+          </Group>
         )}
 
-        {/* Sent Reset Requests */}
-        {sentResetRequests.length > 0 && (
-          <div className="bg-white rounded-xl shadow-md p-4 sm:p-6 mt-4 sm:mt-6">
-            <h2 className="text-lg sm:text-xl font-bold text-gray-800 mb-3 sm:mb-4">
-              ⏳ Pending Reset Requests ({sentResetRequests.length})
-            </h2>
-            <div className="space-y-2 sm:space-y-3">
-              {sentResetRequests.map((request) => {
-                const categoryEmoji = 
-                  request.category === 'hikes' ? '🥾' :
-                  request.category === 'movies' ? '🎬' :
-                  request.category === 'tv' ? '📺' : '🍽️';
-                const categoryLabel =
-                  request.category === 'hikes' ? 'Hikes' :
-                  request.category === 'movies' ? 'Movies' :
-                  request.category === 'tv' ? 'TV Shows' : 'Restaurants';
-                
-                return (
-                  <div
-                    key={request.id}
-                    className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-3 sm:p-4 bg-yellow-50 rounded-lg gap-3"
-                  >
-                    <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-gray-800 text-sm sm:text-base">
-                        {categoryEmoji} Reset {categoryLabel} with {request.toDisplayName}
-                      </p>
-                      <p className="text-xs sm:text-sm text-gray-600">
-                        Waiting for {request.toDisplayName} to respond...
-                      </p>
-                    </div>
-                    <button
-                      onClick={() => handleCancelResetRequest(request.id)}
-                      className="flex-shrink-0 bg-red-100 hover:bg-red-200 active:bg-red-300 text-red-700 font-semibold py-2 px-3 sm:px-4 rounded-lg transition text-sm whitespace-nowrap"
-                      title="Cancel request"
-                    >
-                      ✕ Cancel
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
+        {connections.length === 0 ? (
+          <div className="py-16 text-center text-gray-500">
+            <Users size={34} strokeWidth={1.8} className="mx-auto mb-3 text-gray-400" />
+            No friends yet. Send a request to start matching.
           </div>
+        ) : (
+          <Group title="Your friends">
+            {connections.map((connection) => (
+              <Row key={connection.connectedUserId} name={connection.connectedDisplayName} detail={`@${connection.connectedUsername}`}>
+                <button
+                  onClick={() => openResetModal(connection.connectedUserId, connection.connectedDisplayName)}
+                  className="btn-icon"
+                  title="Reset matches"
+                  aria-label={`Reset matches with ${connection.connectedDisplayName}`}
+                >
+                  <RotateCcw size={17} strokeWidth={2.2} />
+                </button>
+                <button
+                  onClick={() => setConnectionToRemove({ userId: connection.connectedUserId, name: connection.connectedDisplayName })}
+                  className="btn-icon"
+                  title="Remove connection"
+                  aria-label={`Remove ${connection.connectedDisplayName}`}
+                >
+                  <UserMinus size={17} strokeWidth={2.2} />
+                </button>
+              </Row>
+            ))}
+          </Group>
+        )}
+
+        {(sentRequests.length > 0 || sentResetRequests.length > 0) && (
+          <Group title="Waiting for an answer">
+            {sentRequests.map((request) => (
+              <Row key={request.id} name={request.toUsername} detail="Connection request sent">
+                <Clock size={18} className="text-gray-400" />
+              </Row>
+            ))}
+            {sentResetRequests.map((request) => (
+              <Row key={request.id} name={request.toDisplayName} detail={`Reset ${categoryName(request.category)}`}>
+                <button onClick={() => handleCancelResetRequest(request.id)} className={`${smallButton} bg-gray-100 text-gray-700`} title="Cancel request">
+                  Cancel
+                </button>
+              </Row>
+            ))}
+          </Group>
         )}
       </div>
 
@@ -541,6 +416,6 @@ export default function Connections() {
           onClose={() => setToast(null)}
         />
       )}
-    </div>
+    </main>
   );
 }

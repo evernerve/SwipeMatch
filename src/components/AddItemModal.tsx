@@ -3,7 +3,8 @@
  */
 
 import { useState, FormEvent, useEffect } from 'react';
-import { CategoryType, getCategoryIcon, SwipeItem } from '../types/categories';
+import { CategoryType, SwipeItem } from '../types/categories';
+import CategoryIcon from './CategoryIcon';
 import { createUserContribution, updateUserContribution } from '../lib/firestoreHelpers';
 import { validateContribution, checkRateLimit, updateRateLimit } from '../lib/contributionValidation';
 import { getAuthErrorMessage, logError } from '../lib/errorHandling';
@@ -220,36 +221,36 @@ export default function AddItemModal({ isOpen, onClose, activeCategory, onSucces
   };
 
   const categoryOptions = [
-    { id: 'hikes' as CategoryType, name: 'Hiking Trail', icon: '🏔️' },
-    { id: 'movies' as CategoryType, name: 'Movie', icon: '🎬' },
-    { id: 'tv' as CategoryType, name: 'TV Show', icon: '📺' },
-    { id: 'restaurants' as CategoryType, name: 'Restaurant', icon: '🍽️' },
+    { id: 'hikes' as CategoryType, name: 'Hiking Trail' },
+    { id: 'movies' as CategoryType, name: 'Movie' },
+    { id: 'tv' as CategoryType, name: 'TV Show' },
+    { id: 'restaurants' as CategoryType, name: 'Restaurant' },
   ];
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto">
       {/* Backdrop */}
       <div 
-        className="fixed inset-0 bg-black bg-opacity-50 transition-opacity"
+        className="fixed inset-0 bg-ink/50 backdrop-blur-sm"
         onClick={handleClose}
       />
 
       {/* Modal */}
       <div className="flex min-h-screen items-center justify-center p-4">
-        <div className="relative bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div className="relative bg-white rounded-[32px] shadow-lift max-w-2xl w-full max-h-[90vh] overflow-y-auto">
           {/* Header */}
-          <div className="sticky top-0 bg-gradient-to-r from-primary-600 to-primary-700 text-white px-6 py-4 rounded-t-2xl flex items-center justify-between z-10 shadow-md">
+          <div className="sticky top-0 bg-white/90 backdrop-blur-xl px-6 py-4 flex items-center justify-between z-10 border-b border-gray-100">
             <div className="flex items-center space-x-3 flex-1 pr-4">
-              <span className="text-3xl">{getCategoryIcon(category)}</span>
+              <CategoryIcon category={category} size={24} />
               <div className="flex-1 min-w-0">
                 <h2 className="text-xl font-bold">{editMode ? 'Edit Item' : 'Add New Item'}</h2>
-                <p className="text-sm text-primary-100">{editMode ? 'Update your contribution' : 'Share with the community'}</p>
+                <p className="text-sm text-gray-500">{editMode ? 'Update your contribution' : 'Share with the community'}</p>
               </div>
             </div>
             <button
               onClick={handleClose}
               disabled={loading}
-              className="flex-shrink-0 text-white hover:text-primary-100 transition-colors disabled:opacity-50 p-1 hover:bg-white/10 rounded-lg"
+              className="flex-shrink-0 btn-icon disabled:opacity-50"
               aria-label="Close modal"
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -262,7 +263,6 @@ export default function AddItemModal({ isOpen, onClose, activeCategory, onSucces
           {success && (
             <div className="p-6">
               <div className="bg-green-50 border border-green-300 rounded-lg p-4 text-center">
-                <span className="text-4xl mb-2 block">🎉</span>
                 <h3 className="text-lg font-bold text-green-800 mb-1">Success!</h3>
                 <p className="text-green-700">Your contribution has been added.</p>
               </div>
@@ -294,13 +294,13 @@ export default function AddItemModal({ isOpen, onClose, activeCategory, onSucces
                         }
                       }}
                       disabled={loading || editMode}
-                      className={`p-3 rounded-lg border-2 transition-all ${
+                      className={`p-3 rounded-2xl border-2 transition-all ${
                         category === cat.id
-                          ? 'border-primary-500 bg-primary-50 text-primary-700'
+                          ? 'border-ink bg-white text-ink'
                           : 'border-gray-200 hover:border-gray-300 text-gray-700'
                       } ${editMode ? 'cursor-not-allowed opacity-60' : ''} disabled:opacity-50`}
                     >
-                      <div className="text-2xl mb-1">{cat.icon}</div>
+                      <CategoryIcon category={cat.id} size={22} className="mx-auto mb-1.5" />
                       <div className="text-xs font-medium">{cat.name}</div>
                     </button>
                   ))}
@@ -324,7 +324,7 @@ export default function AddItemModal({ isOpen, onClose, activeCategory, onSucces
                           : 'text-gray-600 hover:text-gray-900'
                       } disabled:opacity-50`}
                     >
-                      📝 Manual Form
+                      Manual form
                     </button>
                     <button
                       type="button"
@@ -336,7 +336,7 @@ export default function AddItemModal({ isOpen, onClose, activeCategory, onSucces
                           : 'text-gray-600 hover:text-gray-900'
                       } disabled:opacity-50`}
                     >
-                      🤖 AI Helper
+                      AI helper
                     </button>
                   </div>
                 </div>
@@ -345,7 +345,6 @@ export default function AddItemModal({ isOpen, onClose, activeCategory, onSucces
               {/* Error Message */}
               {error && (
                 <div className="mb-4 p-3 bg-red-50 border border-red-300 text-red-800 rounded-lg text-sm flex items-start">
-                  <span className="mr-2 flex-shrink-0">⚠️</span>
                   <span className="flex-1">{error}</span>
                 </div>
               )}
@@ -435,14 +434,14 @@ export default function AddItemModal({ isOpen, onClose, activeCategory, onSucces
                   type="button"
                   onClick={handleClose}
                   disabled={loading}
-                  className="flex-1 px-4 py-3 border border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50 transition-colors disabled:opacity-50"
+                  className="flex-1 px-4 py-3 bg-gray-100 rounded-full text-ink font-semibold hover:bg-gray-200 transition-colors disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex-1 px-4 py-3 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-lg font-medium hover:from-primary-700 hover:to-primary-800 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex-1 px-4 py-3 bg-ink text-white rounded-full font-semibold hover:bg-gray-800 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {loading ? (
                     <span className="flex items-center justify-center">

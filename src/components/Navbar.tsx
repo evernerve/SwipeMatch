@@ -1,12 +1,23 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { Heart, Layers, LogOut, LucideIcon, SquarePen, SquareStack, Users } from 'lucide-react';
 import { logOut, getUserProfile } from '../lib/firestoreHelpers';
 import { auth } from '../lib/firebase';
+import Avatar from './Avatar';
+import Logo from './Logo';
+
+const navLinks: { to: string; icon: LucideIcon; label: string }[] = [
+  { to: '/', icon: Layers, label: 'Discover' },
+  { to: '/matches', icon: Heart, label: 'Matches' },
+  { to: '/connections', icon: Users, label: 'Friends' },
+  { to: '/my-swipes', icon: SquareStack, label: 'Swipes' },
+  { to: '/contributions', icon: SquarePen, label: 'Mine' },
+];
 
 export default function Navbar() {
   const location = useLocation();
   const [displayName, setDisplayName] = useState<string>('');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     const loadUserProfile = async () => {
@@ -30,126 +41,72 @@ export default function Navbar() {
     }
   };
 
-  const closeMobileMenu = () => {
-    setMobileMenuOpen(false);
-  };
-
-  const navLinks = [
-    { to: '/', icon: '✨', label: 'Discover', title: 'Discover' },
-    { to: '/my-swipes', icon: '📊', label: 'Swipes', title: 'My Swipes' },
-    { to: '/connections', icon: '👥', label: 'Friends', title: 'Connections' },
-    { to: '/matches', icon: '💚', label: 'Matches', title: 'Matches' },
-    { to: '/contributions', icon: '📝', label: 'Mine', title: 'My Contributions' },
-  ];
-
   return (
-    <nav className="bg-gradient-to-r from-primary-600 to-forest-600 shadow-nature sticky top-0 z-50 backdrop-blur-md bg-opacity-95">
-      <div className="max-w-7xl mx-auto px-4">
-        <div className="flex justify-between items-center h-16">
-          {/* Logo */}
-          <Link to="/" className="flex items-center space-x-2 group" onClick={closeMobileMenu}>
-            <span className="text-2xl sm:text-3xl transform group-hover:scale-110 transition-transform duration-200">✨</span>
-            <span className="text-lg sm:text-xl font-bold text-white tracking-tight">SwipeMatch</span>
+    <>
+      <header className="sticky top-0 z-40 bg-paper/85 backdrop-blur-xl" style={{ paddingTop: 'var(--safe-top)' }}>
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
+          <Link to="/" className="flex items-center gap-2">
+            <Logo className="h-8 w-8" />
+            <span className="text-[19px] font-bold tracking-[-0.035em]">SwipeMatch</span>
           </Link>
 
-          {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center space-x-1">
-            {navLinks.map((link) => (
+          <nav className="hidden items-center gap-1 md:flex">
+            {navLinks.map(({ to, icon: Icon, label }) => (
               <Link
-                key={link.to}
-                to={link.to}
-                className={`px-4 py-2 rounded-lg font-medium transition-all duration-200 ${
-                  location.pathname === link.to
-                    ? 'bg-white/20 text-white shadow-lg backdrop-blur-sm'
-                    : 'text-white/80 hover:bg-white/10 hover:text-white'
+                key={to}
+                to={to}
+                className={`flex items-center gap-2 rounded-full px-4 py-2 text-[15px] font-medium transition-colors ${
+                  location.pathname === to ? 'bg-ink text-white' : 'text-gray-600 hover:text-ink'
                 }`}
-                title={link.title}
               >
-                <span className="mr-1">{link.icon}</span>
-                <span>{link.label}</span>
+                <Icon size={17} strokeWidth={2.2} />
+                {label}
               </Link>
             ))}
-            
-            {/* User Display Name */}
-            {displayName && (
-              <div className="ml-2 px-4 py-2 bg-white/10 backdrop-blur-sm rounded-lg border border-white/20">
-                <span className="text-sm text-white font-medium">👤 {displayName}</span>
-              </div>
-            )}
-            
-            <button
-              onClick={handleLogout}
-              className="ml-2 px-4 py-2 rounded-lg font-medium text-white/80 hover:bg-red-500/80 hover:text-white transition-all duration-200"
-              title="Logout"
-            >
-              <span className="mr-1">🚪</span>
-              Logout
-            </button>
-          </div>
+          </nav>
 
-          {/* Mobile Menu Button */}
-          <div className="md:hidden flex items-center gap-2">
-            {/* User info on mobile */}
-            {displayName && (
-              <div className="px-2 py-1 bg-white/10 backdrop-blur-sm rounded-lg border border-white/20">
-                <span className="text-xs text-white font-medium truncate max-w-[100px] block">
-                  {displayName}
-                </span>
-              </div>
-            )}
-            
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-lg text-white hover:bg-white/10 transition-all duration-200"
-              aria-label="Toggle menu"
-            >
-              {mobileMenuOpen ? (
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              ) : (
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                </svg>
-              )}
+          <div className="relative">
+            <button onClick={() => setMenuOpen(!menuOpen)} aria-label="Account menu" aria-expanded={menuOpen} className="block rounded-full">
+              <Avatar name={displayName || ' '} className="h-9 w-9 text-[15px]" />
             </button>
+            {menuOpen && (
+              <>
+                <div className="fixed inset-0" onClick={() => setMenuOpen(false)} />
+                <div className="animate-fadeIn absolute right-0 top-11 w-52 origin-top-right rounded-3xl bg-white p-2 shadow-lift">
+                  <p className="truncate px-3 py-2 text-[15px] font-semibold">{displayName}</p>
+                  <button
+                    onClick={handleLogout}
+                    className="flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left text-[15px] text-gray-700 hover:bg-gray-100"
+                  >
+                    <LogOut size={17} /> Log out
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
+      </header>
 
-        {/* Mobile Menu Dropdown */}
-        {mobileMenuOpen && (
-          <div className="md:hidden pb-4 animate-slideDown">
-            <div className="flex flex-col space-y-2">
-              {navLinks.map((link) => (
-                <Link
-                  key={link.to}
-                  to={link.to}
-                  onClick={closeMobileMenu}
-                  className={`flex items-center px-4 py-3 rounded-lg font-medium transition-all duration-200 ${
-                    location.pathname === link.to
-                      ? 'bg-white/20 text-white shadow-lg'
-                      : 'text-white/80 hover:bg-white/10 hover:text-white'
-                  }`}
-                >
-                  <span className="text-xl mr-3">{link.icon}</span>
-                  <span>{link.title}</span>
-                </Link>
-              ))}
-              
-              <button
-                onClick={() => {
-                  handleLogout();
-                  closeMobileMenu();
-                }}
-                className="flex items-center px-4 py-3 rounded-lg font-medium text-white/80 hover:bg-red-500/80 hover:text-white transition-all duration-200 text-left"
+      <nav
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-ink/5 bg-paper/90 backdrop-blur-xl md:hidden"
+        style={{ paddingBottom: 'var(--safe-bottom)' }}
+      >
+        <div className="mx-auto flex h-16 max-w-md items-center justify-around px-2">
+          {navLinks.map(({ to, icon: Icon, label }) => {
+            const active = location.pathname === to;
+            return (
+              <Link
+                key={to}
+                to={to}
+                className={`flex w-16 flex-col items-center gap-1 text-[11px] font-semibold transition-colors ${active ? 'text-ink' : 'text-gray-400'}`}
               >
-                <span className="text-xl mr-3">🚪</span>
-                <span>Logout</span>
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-    </nav>
+                <Icon size={23} strokeWidth={active ? 2.4 : 2} fill={active && to === '/matches' ? 'currentColor' : 'none'} />
+                {label}
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+    </>
   );
 }

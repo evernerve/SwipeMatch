@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { Heart, Trash2, X } from 'lucide-react';
 import { auth, db } from '../lib/firebase';
 import { collection, getDocs, doc, deleteDoc, query, where } from 'firebase/firestore';
 import { getItem } from '../lib/firestoreHelpers';
@@ -7,6 +8,8 @@ import { useCategory } from '../context/CategoryContext';
 import { SwipeItem, CategoryType } from '../types/categories';
 import CategorySelector from '../components/CategorySelector';
 import ConfirmModal from '../components/ConfirmModal';
+import ItemFacts from '../components/ItemFacts';
+import Spinner from '../components/Spinner';
 import Toast from '../components/Toast';
 
 interface SwipeWithItem {
@@ -140,211 +143,64 @@ export default function MySwipes() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-[calc(100vh-64px)] flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-primary mx-auto mb-4"></div>
-          <p className="text-gray-600 font-medium">Loading your swipes...</p>
-        </div>
-      </div>
-    );
-  }
+  if (loading) return <Spinner />;
 
-  // Filter swipes by active category
-  const filteredSwipes = swipes.filter(s => s.category === activeCategory);
-  const likedSwipes = filteredSwipes.filter(s => s.liked);
-  const passedSwipes = filteredSwipes.filter(s => !s.liked);
-
-  // Render category-specific metadata
-  const renderItemMetadata = (item: SwipeItem) => {
-    const hikeData = item.categoryData && 'lengthKm' in item.categoryData ? item.categoryData : null;
-    const movieData = item.categoryData && 'runtime' in item.categoryData && 'director' in item.categoryData ? item.categoryData : null;
-    const tvData = item.categoryData && 'seasons' in item.categoryData && 'episodes' in item.categoryData ? item.categoryData : null;
-    const restaurantData = item.categoryData && 'cuisine' in item.categoryData && 'priceRange' in item.categoryData ? item.categoryData : null;
-
-    if (hikeData) {
-      return (
-        <>
-          <span>📏 {hikeData.lengthKm} km</span>
-          <span>⏱️ {hikeData.durationHours} hrs</span>
-        </>
-      );
-    }
-
-    if (movieData) {
-      return (
-        <>
-          <span>📅 {movieData.year}</span>
-          <span>⏱️ {movieData.runtime} min</span>
-          {movieData.rating > 0 && <span>⭐ {movieData.rating}/10</span>}
-        </>
-      );
-    }
-
-    if (tvData) {
-      return (
-        <>
-          <span>📺 {tvData.seasons} seasons</span>
-          {tvData.rating > 0 && <span>⭐ {tvData.rating}/10</span>}
-        </>
-      );
-    }
-
-    if (restaurantData) {
-      return (
-        <>
-          <span>💰 {restaurantData.priceRange}</span>
-          {restaurantData.rating > 0 && <span>⭐ {restaurantData.rating}/5</span>}
-          <span>📍 {restaurantData.location}</span>
-        </>
-      );
-    }
-
-    return null;
-  };
+  const filteredSwipes = swipes.filter(s => s.item && s.category === activeCategory);
+  const groups = [
+    { title: 'Liked', icon: Heart, swipes: filteredSwipes.filter(s => s.liked) },
+    { title: 'Passed', icon: X, swipes: filteredSwipes.filter(s => !s.liked) },
+  ];
 
   return (
-    <div className="min-h-[calc(100vh-64px)] bg-gradient-to-br from-green-50 to-blue-50">
-      {/* Category Selector */}
-      <CategorySelector />
-      
-      <div className="py-4 sm:py-8 px-2 sm:px-4">
-        <div className="max-w-4xl mx-auto">
-        {/* Header */}
-        <div className="text-center mb-4 sm:mb-8">
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-800 mb-1 sm:mb-2">
-            📊 My Swipes
-          </h1>
-          <p className="text-sm sm:text-base text-gray-600 mb-3 sm:mb-4">
-            View all items you've swiped on
-          </p>
-          
-          {/* Stats */}
-          <div className="flex justify-center gap-2 sm:gap-4 mb-3 sm:mb-4">
-            <div className="bg-white rounded-lg shadow px-3 sm:px-6 py-2 sm:py-3">
-              <div className="text-xl sm:text-2xl font-bold text-green-600">{likedSwipes.length}</div>
-              <div className="text-xs sm:text-sm text-gray-600">Liked 💚</div>
-            </div>
-            <div className="bg-white rounded-lg shadow px-3 sm:px-6 py-2 sm:py-3">
-              <div className="text-xl sm:text-2xl font-bold text-gray-600">{passedSwipes.length}</div>
-              <div className="text-xs sm:text-sm text-gray-600">Passed ⏭️</div>
-            </div>
-            <div className="bg-white rounded-lg shadow px-3 sm:px-6 py-2 sm:py-3">
-              <div className="text-xl sm:text-2xl font-bold text-green-600">{filteredSwipes.length}</div>
-              <div className="text-xs sm:text-sm text-gray-600">Total</div>
-            </div>
-          </div>
-
-          {/* Reset Button */}
-          {swipes.length > 0 && (
-            <button
-              onClick={() => setShowResetModal(true)}
-              disabled={resetting}
-              className="bg-red-500 hover:bg-red-600 active:bg-red-700 text-white font-semibold py-2 px-4 sm:px-6 rounded-lg transition duration-200 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base"
-            >
-              {resetting ? 'Resetting...' : '🔄 Reset All Swipes'}
-            </button>
-          )}
+    <main className="flex-1 pb-8">
+      <div className="page flex items-end justify-between">
+        <div>
+          <h1 className="page-title">Your swipes</h1>
+          <p className="mb-2 text-gray-500">Remove one to see its card again</p>
         </div>
+      </div>
+      <CategorySelector />
 
-        {filteredSwipes.length === 0 ? (
-          <div className="text-center py-8 sm:py-12">
-            <span className="text-5xl sm:text-6xl mb-3 sm:mb-4 block">👋</span>
-            <h2 className="text-xl sm:text-2xl font-bold text-gray-800 mb-2">
-              No swipes in this category yet
-            </h2>
-            <p className="text-sm sm:text-base text-gray-600 mb-4 sm:mb-6">
-              Start swiping to see items here!
-            </p>
-            <Link to="/" className="btn-primary inline-block text-sm sm:text-base">
-              ← Start Swiping
-            </Link>
+      <div className="page">
+        {filteredSwipes.length === 0 && (
+          <div className="py-16 text-center">
+            <p className="mb-5 text-gray-500">You haven't swiped on anything here yet.</p>
+            <Link to="/" className="btn-primary">Start swiping</Link>
           </div>
-        ) : (
-          <>
-            {/* Liked Items */}
-            {likedSwipes.length > 0 && (
-              <div className="mb-6 sm:mb-8">
-                <h2 className="text-xl sm:text-2xl font-bold text-gray-800 mb-3 sm:mb-4">💚 Items You Liked</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
-                  {likedSwipes.map((swipe) => (
-                    <div key={swipe.itemId} className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition relative">
-                      {swipe.item && (
-                        <>
-                          <img
-                            src={swipe.item.image}
-                            alt={swipe.item.name}
-                            className="w-full h-28 sm:h-32 object-cover"
-                            loading="lazy"
-                          />
-                          <div className="p-3 sm:p-4">
-                            <h3 className="font-bold text-base sm:text-lg mb-1">{swipe.item.name}</h3>
-                            <p className="text-xs sm:text-sm text-gray-600 mb-2 line-clamp-2">
-                              {swipe.item.description}
-                            </p>
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-2 sm:gap-3 text-xs text-gray-500">
-                                {renderItemMetadata(swipe.item)}
-                              </div>
-                              <button
-                                onClick={() => setDeleteItemId(swipe.itemId)}
-                                className="text-red-500 hover:text-red-700 active:text-red-800 hover:bg-red-50 p-1.5 sm:p-2 rounded transition text-base sm:text-lg"
-                                title="Delete this swipe"
-                              >
-                                🗑️
-                              </button>
-                            </div>
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+        )}
 
-            {/* Passed Items */}
-            {passedSwipes.length > 0 && (
-              <div>
-                <h2 className="text-xl sm:text-2xl font-bold text-gray-800 mb-3 sm:mb-4">⏭️ Items You Passed</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
-                  {passedSwipes.map((swipe) => (
-                    <div key={swipe.itemId} className="bg-white rounded-lg shadow-md overflow-hidden opacity-75 hover:opacity-100 transition relative">
-                      {swipe.item && (
-                        <>
-                          <img
-                            src={swipe.item.image}
-                            alt={swipe.item.name}
-                            className="w-full h-28 sm:h-32 object-cover grayscale"
-                            loading="lazy"
-                          />
-                          <div className="p-3 sm:p-4">
-                            <h3 className="font-bold text-base sm:text-lg mb-1">{swipe.item.name}</h3>
-                            <p className="text-xs sm:text-sm text-gray-600 mb-2 line-clamp-2">
-                              {swipe.item.description}
-                            </p>
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-2 sm:gap-3 text-xs text-gray-500">
-                                {renderItemMetadata(swipe.item)}
-                              </div>
-                              <button
-                                onClick={() => setDeleteItemId(swipe.itemId)}
-                                className="text-red-500 hover:text-red-700 active:text-red-800 hover:bg-red-50 p-1.5 sm:p-2 rounded transition text-base sm:text-lg"
-                                title="Delete this swipe"
-                              >
-                                🗑️
-                              </button>
-                            </div>
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  ))}
+        {groups.map(({ title, icon: Icon, swipes: group }) => group.length > 0 && (
+          <section key={title} className="mb-6">
+            <h2 className="mb-2.5 flex items-center gap-2 text-[17px] font-semibold tracking-tight">
+              <Icon size={17} strokeWidth={2.6} fill={title === 'Liked' ? 'currentColor' : 'none'} className={title === 'Liked' ? 'text-primary-500' : 'text-gray-400'} />
+              {title}
+              <span className="text-gray-400">{group.length}</span>
+            </h2>
+            <div className="grid gap-2.5 md:grid-cols-2">
+              {group.map(({ itemId, item, liked }) => (
+                <div key={itemId} className="panel flex items-center gap-3.5 p-2.5 pr-3">
+                  <img src={item!.image} alt="" loading="lazy" className={`h-[68px] w-[68px] shrink-0 rounded-[18px] object-cover ${liked ? '' : 'grayscale'}`} />
+                  <div className="min-w-0 flex-1">
+                    <h3 className="truncate text-[16px] font-semibold tracking-tight">{item!.name}</h3>
+                    <ItemFacts item={item!} className="mt-1 max-h-5 overflow-hidden text-[13px] text-gray-500" />
+                  </div>
+                  <button onClick={() => setDeleteItemId(itemId)} className="btn-icon" title="Delete this swipe" aria-label={`Delete swipe on ${item!.name}`}>
+                    <Trash2 size={17} />
+                  </button>
                 </div>
-              </div>
-            )}
-          </>
+              ))}
+            </div>
+          </section>
+        ))}
+
+        {swipes.length > 0 && (
+          <button
+            onClick={() => setShowResetModal(true)}
+            disabled={resetting}
+            className="mx-auto mt-8 block text-[15px] font-semibold text-coral-700 disabled:opacity-50"
+          >
+            {resetting ? 'Resetting...' : 'Reset all swipes and matches'}
+          </button>
         )}
       </div>
 
@@ -380,7 +236,6 @@ export default function MySwipes() {
           onClose={() => setToast(null)}
         />
       )}
-      </div>
-    </div>
+    </main>
   );
 }

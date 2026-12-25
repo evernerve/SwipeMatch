@@ -42,3 +42,4 @@ ui-debug.log
 # Capture scratch files and emulator logs
 .capture/
 *-debug.log
+.film/
