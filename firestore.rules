@@ -3,17 +3,119 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // This rule allows anyone with your Firestore database reference to view, edit,
-    // and delete all data in your Firestore database. It is useful for getting
-    // started, but it is configured to expire after 30 days because it
-    // leaves your app open to attackers. At that time, all client
-    // requests to your Firestore database will be denied.
-    //
-    // Make sure to write security rules for your app before that time, or else
-    // all client requests to your Firestore database will be denied until you Update
-    // your rules
-    match /{document=**} {
-      allow read, write: if request.time < timestamp.date(2025, 11, 13);
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function connectedTo(other) {
+      return exists(/databases/$(database)/documents/connections/$(me() + '_' + other));
+    }
+    function accepted(from, to) {
+      let path = /databases/$(database)/documents/connectionRequests/$(from + '_' + to);
+      return exists(path) && get(path).data.status == 'accepted';
+    }
+    function liked(uid, itemId) {
+      let path = /databases/$(database)/documents/userSwipes/$(uid)/swipes/$(itemId);
+      return exists(path) && get(path).data.liked == true;
+    }
+
+    // Username -> account lookup for login. Readable one name at a time, never listable.
+    match /usernames/{username} {
+      allow get: if true;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'email'])
+        && request.resource.data.uid == me()
+        && request.resource.data.email == request.auth.token.email;
+      allow delete: if signedIn() && resource.data.uid == me();
+    }
+
+    // Public profile: no email address here.
+    match /users/{userId} {
+      allow get: if signedIn();
+      allow create, update: if signedIn() && userId == me()
+        && request.resource.data.keys().hasOnly(['uid', 'displayName', 'username', 'createdAt'])
+        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == me();
+    }
+
+    // Catalogue items. Curated entries have no createdBy and are read-only.
+    match /{catalogue}/{itemId} {
+      allow read: if signedIn() && catalogue in ['trails', 'movies', 'tvShows', 'restaurants'];
+      allow create: if signedIn() && catalogue in ['trails', 'movies', 'tvShows', 'restaurants']
+        && request.resource.data.createdBy == me();
+      allow update: if signedIn() && catalogue in ['trails', 'movies', 'tvShows', 'restaurants']
+        && resource.data.createdBy == me() && request.resource.data.createdBy == me();
+      allow delete: if signedIn() && catalogue in ['trails', 'movies', 'tvShows', 'restaurants']
+        && resource.data.createdBy == me();
+    }
+
+    match /userContributions/{contributionId} {
+      allow read, update: if signedIn() && resource.data.userId == me();
+      allow create: if signedIn() && request.resource.data.userId == me();
+    }
+
+    // Swipes are visible to their owner and to connected friends only.
+    match /userSwipes/{userId}/swipes/{itemId} {
+      allow read: if signedIn() && (userId == me() || connectedTo(userId));
+      allow create, update: if signedIn() && userId == me() && request.resource.data.userId == me();
+      // A friend may delete a like only after this user asked for a reset of that category.
+      allow delete: if signedIn() && (userId == me() ||
+        exists(/databases/$(database)/documents/resetRequests/$(userId + '_' + me() + '_' + resource.data.category)));
+    }
+
+    match /matches/{matchId} {
+      allow get: if signedIn() && (resource == null || me() in resource.data.userIds);
+      allow list: if signedIn() && me() in resource.data.userIds;
+      allow create: if signedIn()
+        && request.resource.data.userIds.size() == 2
+        && me() in request.resource.data.userIds
+        && liked(request.resource.data.userIds[0], request.resource.data.itemId)
+        && liked(request.resource.data.userIds[1], request.resource.data.itemId)
+        && (connectedTo(request.resource.data.userIds[0]) || connectedTo(request.resource.data.userIds[1]));
+      allow delete: if signedIn() && me() in resource.data.userIds;
+    }
+
+    match /connectionRequests/{requestId} {
+      allow get: if signedIn() && (resource == null
+        || me() in [resource.data.fromUserId, resource.data.toUserId]);
+      allow list: if signedIn() && (resource.data.fromUserId == me() || resource.data.toUserId == me());
+      // Sender: new request, or asking again after a rejection.
+      allow create, update: if signedIn()
+        && request.resource.data.fromUserId == me()
+        && requestId == me() + '_' + request.resource.data.toUserId
+        && request.resource.data.status == 'pending';
+      // Recipient: answer it.
+      allow update: if signedIn()
+        && resource.data.toUserId == me()
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['accepted', 'rejected'];
+      allow delete: if signedIn() && me() in [resource.data.fromUserId, resource.data.toUserId];
+    }
+
+    // A connection exists only after one side accepted the other's request.
+    match /connections/{connectionId} {
+      allow get: if signedIn() && (resource == null
+        || me() in [resource.data.userId, resource.data.connectedUserId]);
+      allow list: if signedIn() && (resource.data.userId == me() || resource.data.connectedUserId == me());
+      allow create: if signedIn()
+        && connectionId == request.resource.data.userId + '_' + request.resource.data.connectedUserId
+        && me() in [request.resource.data.userId, request.resource.data.connectedUserId]
+        && (accepted(request.resource.data.userId, request.resource.data.connectedUserId)
+          || accepted(request.resource.data.connectedUserId, request.resource.data.userId));
+      allow delete: if signedIn() && me() in [resource.data.userId, resource.data.connectedUserId];
+    }
+
+    match /resetRequests/{requestId} {
+      allow get: if signedIn() && (resource == null
+        || me() in [resource.data.fromUserId, resource.data.toUserId]);
+      allow list: if signedIn() && (resource.data.fromUserId == me() || resource.data.toUserId == me());
+      allow create, update: if signedIn()
+        && request.resource.data.fromUserId == me()
+        && requestId == me() + '_' + request.resource.data.toUserId + '_' + request.resource.data.category
+        && request.resource.data.status == 'pending'
+        && connectedTo(request.resource.data.toUserId);
+      allow update: if signedIn()
+        && resource.data.toUserId == me()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'acceptedAt', 'rejectedAt']);
+      allow delete: if signedIn() && me() in [resource.data.fromUserId, resource.data.toUserId];
     }
   }
 }

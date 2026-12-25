@@ -1,6 +1,5 @@
-import { doc, setDoc, Timestamp } from 'firebase/firestore';
 import { SwipeItem } from '../src/types/categories';
-import { db } from './firebaseConfig';
+import { db, Timestamp } from './admin';
 
 const movieData: Omit<SwipeItem, 'id'>[] = [
   {
@@ -242,7 +241,7 @@ async function seedMovies() {
     for (const movie of movieData) {
       const movieId = movie.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
       const now = Timestamp.now();
-      await setDoc(doc(db, 'movies', movieId), {
+      await db.collection('movies').doc(movieId).set({
         ...movie,
         id: movieId,
         createdAt: now,
@@ -258,4 +257,4 @@ async function seedMovies() {
   }
 }
 
-seedMovies();
+export const done = seedMovies();

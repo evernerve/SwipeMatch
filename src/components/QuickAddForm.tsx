@@ -80,36 +80,16 @@ export function QuickAddForm({ category, onSubmit, onCancel, loading }: QuickAdd
     if (!editedData || !parseResult) return;
 
     try {
-      // Extract image URL and description based on category
       const imageUrl = (editedData as any).imageUrl || '';
-      let description = '';
-      let name = '';
-      
-      if (category === 'tv') {
-        description = editedData.plot || '';
-        name = editedData.title || '';
-      } else if (category === 'restaurants') {
-        description = (editedData as any).description || '';
-        name = editedData.restaurantName || '';
-      } else if (category === 'hikes') {
-        description = (editedData as any).description || '';
-        name = (editedData as any).name || '';
-      } else if (category === 'movies') {
-        description = editedData.plot || '';
-        name = editedData.title || '';
-      }
-      
-      console.log('🔍 QuickAddForm Debug:', {
-        category,
-        imageUrl,
-        description,
-        name,
-        editedDataKeys: Object.keys(editedData),
-        editedData
-      });
-      
-      // Remove imageUrl, description, and name from data as they're not part of categoryData
-      const { imageUrl: _, description: __, name: ___, ...categoryData } = editedData as any;
+      const description =
+        category === 'tv' || category === 'movies'
+          ? editedData.plot || ''
+          : (editedData as any).description || '';
+
+      // imageUrl and description are stored on the item itself, not in categoryData
+      const categoryData = { ...(editedData as any) };
+      delete categoryData.imageUrl;
+      delete categoryData.description;
 
       await onSubmit(categoryData, imageUrl, description);
     } catch (error) {

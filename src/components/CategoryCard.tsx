@@ -9,6 +9,7 @@ export default function CategoryCard({ item }: CategoryCardProps) {
   const [isFlipped, setIsFlipped] = useState(false);
   const [touchStart, setTouchStart] = useState<{ x: number; y: number; time: number } | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const pressedAt = useRef({ x: 0, y: 0 });
   const scrollIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   // Safety check: if categoryData is missing or empty
@@ -87,7 +88,11 @@ export default function CategoryCard({ item }: CategoryCardProps) {
         <div 
           className="absolute inset-0 w-full h-full rounded-2xl overflow-hidden cursor-pointer"
           style={{ backfaceVisibility: 'hidden' }}
-          onClick={() => setIsFlipped(true)}
+          onMouseDown={(e) => { pressedAt.current = { x: e.clientX, y: e.clientY }; }}
+          onClick={(e) => {
+            const moved = Math.hypot(e.clientX - pressedAt.current.x, e.clientY - pressedAt.current.y);
+            if (moved < 10) setIsFlipped(true);
+          }}
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
         >
@@ -166,10 +171,12 @@ export default function CategoryCard({ item }: CategoryCardProps) {
                     <span className="text-base">⏱️</span>
                     <span className="text-xs font-medium text-gray-800">{movieData.runtime || 120} min</span>
                   </div>
-                  <div className="bg-white/60 backdrop-blur-sm rounded-full px-2.5 py-1 flex items-center gap-1.5 shadow-sm">
-                    <span className="text-base">⭐</span>
-                    <span className="text-xs font-medium text-gray-800">{(movieData.rating || 7.0).toFixed(1)}/10</span>
-                  </div>
+                  {movieData.rating > 0 && (
+                    <div className="bg-white/60 backdrop-blur-sm rounded-full px-2.5 py-1 flex items-center gap-1.5 shadow-sm">
+                      <span className="text-base">⭐</span>
+                      <span className="text-xs font-medium text-gray-800">{movieData.rating.toFixed(1)}/10</span>
+                    </div>
+                  )}
                   <div className="bg-white/60 backdrop-blur-sm rounded-full px-2.5 py-1 flex items-center gap-1.5 shadow-sm">
                     <span className="text-base">🎬</span>
                     <span className="text-xs font-medium text-gray-800">{movieData.director || 'Unknown'}</span>
@@ -197,10 +204,12 @@ export default function CategoryCard({ item }: CategoryCardProps) {
                     <span className="text-base">📺</span>
                     <span className="text-xs font-medium text-gray-800">{tvData.seasons || 1} seasons</span>
                   </div>
-                  <div className="bg-white/60 backdrop-blur-sm rounded-full px-2.5 py-1 flex items-center gap-1.5 shadow-sm">
-                    <span className="text-base">⭐</span>
-                    <span className="text-xs font-medium text-gray-800">{(tvData.rating || 7.0).toFixed(1)}/10</span>
-                  </div>
+                  {tvData.rating > 0 && (
+                    <div className="bg-white/60 backdrop-blur-sm rounded-full px-2.5 py-1 flex items-center gap-1.5 shadow-sm">
+                      <span className="text-base">⭐</span>
+                      <span className="text-xs font-medium text-gray-800">{tvData.rating.toFixed(1)}/10</span>
+                    </div>
+                  )}
                   <div className="bg-white/60 backdrop-blur-sm rounded-full px-2.5 py-1 flex items-center gap-1.5 shadow-sm">
                     <span className="text-base">🎭</span>
                     <span className="text-xs font-medium text-gray-800">{tvData.network || 'Network'}</span>
@@ -224,10 +233,12 @@ export default function CategoryCard({ item }: CategoryCardProps) {
                     <span className="text-base">💰</span>
                     <span className="text-xs font-medium text-gray-800">{restaurantData.priceRange || '€€'}</span>
                   </div>
-                  <div className="bg-white/60 backdrop-blur-sm rounded-full px-2.5 py-1 flex items-center gap-1.5 shadow-sm">
-                    <span className="text-base">⭐</span>
-                    <span className="text-xs font-medium text-gray-800">{(restaurantData.rating || 4.0).toFixed(1)}/5</span>
-                  </div>
+                  {restaurantData.rating > 0 && (
+                    <div className="bg-white/60 backdrop-blur-sm rounded-full px-2.5 py-1 flex items-center gap-1.5 shadow-sm">
+                      <span className="text-base">⭐</span>
+                      <span className="text-xs font-medium text-gray-800">{restaurantData.rating.toFixed(1)}/5</span>
+                    </div>
+                  )}
                   <div className="bg-white/60 backdrop-blur-sm rounded-full px-2.5 py-1 flex items-center gap-1.5 shadow-sm">
                     <span className="text-base">📍</span>
                     <span className="text-xs font-medium text-gray-800">{restaurantData.location || 'Munich'}</span>
@@ -381,13 +392,7 @@ export default function CategoryCard({ item }: CategoryCardProps) {
           </div>
 
           {/* Content Area */}
-          <div 
-            className="absolute inset-0 top-48"
-            onTouchEnd={(e) => {
-              e.stopPropagation();
-              setIsFlipped(false);
-            }}
-          >
+          <div className="absolute inset-0 top-48">
             <div 
               ref={scrollRef}
               className="w-full h-full px-6 py-6 text-white overflow-y-scroll scrollbar-thin scrollbar-thumb-white/30 scrollbar-track-transparent"

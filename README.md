@@ -1,307 +1,72 @@
-# SwipeMatch 🎯
+# HikeMatch · SwipeMatch
 
-A multi-category Progressive Web App (PWA) where friends can swipe on hikes, movies, TV shows, and restaurants to find mutual matches!
+**Swipe on hikes, films, series and restaurants. When a friend likes the same one, it's a match.**
 
-## 🎯 Features
+It began as a way to agree on a hike (HikeMatch) and grew into four categories under the app name SwipeMatch. It is an installable web app built with React, TypeScript and Firebase.
 
-- **Multi-Category Swiping**: Discover and swipe on hikes, movies, TV shows, and restaurants
-- **Category Switching**: Seamlessly switch between different content categories
-- **Swipe Interface**: Swipe right to like, left to pass using Tinder-style cards
-- **Real-time Matching**: Instant notifications when you and friends both like the same item
-- **Authentication**: Simple email/password login
-- **Progressive Web App**: Installable on mobile devices
-- **Curated Content**: Pre-loaded trails, movies, TV shows, and restaurants
-- **Responsive Design**: Beautiful UI that works perfectly on desktop and mobile
+![Four screens: a trail card, its details, a friend's match list and a film card](docs/media/hero.png)
 
-## 🔧 Tech Stack
+## See it work
 
-- **Frontend**: React 18 + TypeScript + Vite
-- **Styling**: Tailwind CSS
-- **Swipe Cards**: react-tinder-card
-- **Backend**: Firebase (Firestore + Authentication)
-- **Hosting**: Vercel-ready
-- **PWA**: vite-plugin-pwa
+Alex swipes on the left. Sam's match list on the right updates by itself.
 
-## 📋 Prerequisites
+![Two phones side by side: swipes on one create matches on the other](docs/media/demo.gif)
 
-Before you begin, ensure you have:
-- Node.js (v18 or higher) and npm installed
-- A Firebase project ([Create one here](https://console.firebase.google.com/))
-- Git (optional)
+[Watch as video (MP4)](docs/media/demo.mp4). The recording is the real app running on local Firebase emulators with invented people and places and code-drawn artwork, played at 1.5× speed.
 
-## 🚀 Quick Start
+## Features
 
-### 1. Clone or Download
+- **Swipe cards** for four categories, by drag or button, with a flip side for details
+- **Friends** through username requests; matches, swipes and shared items stay between friends
+- **Live matches** through Firestore listeners, including likes made before you became friends
+- **Your own items**, added through a form or by pasting an AI assistant's answer to a ready-made prompt (no AI API or key involved)
+- **Reset a category** with a friend, only after both agree
+- **Installable** as a progressive web app
 
-```bash
-cd hikeapp
-```
+![The four categories](docs/media/categories.png)
+![Login, friends, matches and swipe history](docs/media/social.png)
 
-### 2. Install Dependencies
+## Try it locally
+
+You need Node.js 20 or newer and Java 21 or newer (for the Firebase emulators). No Firebase account is needed.
 
 ```bash
 npm install
+npm run demo
 ```
 
-### 3. Firebase Setup
+Open <http://localhost:5173> and log in as `alex` or `sam` with password `demo-password`. To see both sides, use a second browser or a private window. The data resets every time you restart.
 
-#### a. Create a Firebase Project
+## Run it against your own Firebase project
 
-1. Go to [Firebase Console](https://console.firebase.google.com/)
-2. Click "Add Project" and follow the setup wizard
-3. Once created, click on the Web icon (</>) to add a web app
-4. Register your app and copy the configuration
+1. Create a project, enable **Email/Password** sign-in and **Firestore**.
+2. `cp .env.example .env` and fill in your web app configuration.
+3. Put your project ID in `.firebaserc`, then publish the security rules: `npx firebase-tools deploy --only firestore:rules`.
+4. Optionally seed the curated catalogue (Munich-area trails and restaurants, well-known films and series):
+   `GOOGLE_APPLICATION_CREDENTIALS=/path/to/service-account.json npm run seed:all`.
+   Keep that key file outside the repository.
+5. `npm run dev`, or `npm run build` and host `dist/`.
 
-#### b. Enable Firestore
+## Development
 
-1. In Firebase Console, go to **Firestore Database**
-2. Click "Create Database"
-3. Start in **Test Mode** (you can secure it later)
-4. Choose a location and click "Enable"
+| Command | What it does |
+|---|---|
+| `npm test` | Unit tests for the quick-add parser |
+| `npm run test:rules` | Security-rule tests on the Firestore emulator |
+| `npm run lint` | ESLint |
+| `npm run build` | Type-check and production build |
+| `node scripts/demo/capture.mjs` | Re-record the media above (needs a fresh `npm run demo`, Playwright and ffmpeg) |
 
-#### c. Enable Authentication
+How the data, matching and security rules fit together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-1. In Firebase Console, go to **Authentication**
-2. Click "Get Started"
-3. Enable **Email/Password** sign-in method
+## Limitations
 
-#### d. Configure Your App
+- A signed-out visitor who already knows a username can look up that account's email address. Username-only login needs this without a server.
+- Items added by users are hidden from non-friends by the app, not by the security rules.
+- Matches are between pairs, so two friends liking the same trail shows two cards.
+- Accounts and friendships created with earlier versions of this data model are not migrated.
+- Curated entries link to third-party images, which may change or disappear.
 
-1. Copy `.env.example` to `.env`:
-   ```bash
-   cp .env.example .env
-   ```
+## License
 
-2. Open `.env` and replace with your Firebase config values:
-   ```env
-   VITE_FIREBASE_API_KEY=your_actual_api_key
-   VITE_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
-   VITE_FIREBASE_PROJECT_ID=your-project-id
-   VITE_FIREBASE_STORAGE_BUCKET=your-project.appspot.com
-   VITE_FIREBASE_MESSAGING_SENDER_ID=123456789
-   VITE_FIREBASE_APP_ID=1:123456789:web:abcdef
-   ```
-
-3. Update `src/lib/firebase.ts` to use environment variables:
-   ```typescript
-   const firebaseConfig = {
-     apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-     authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-     projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-     storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
-     messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-     appId: import.meta.env.VITE_FIREBASE_APP_ID
-   };
-   ```
-
-### 4. Run Development Server
-
-```bash
-npm run dev
-```
-
-Open [http://localhost:5173](http://localhost:5173) in your browser.
-
-### 5. First Run Setup
-
-On first run, the app will automatically:
-- Initialize 20 hiking trails in Firestore
-- Show you the login screen
-
-**Quick Demo**: Click "Quick Demo Login" to bypass creating an account.
-
-## 📱 How to Use
-
-1. **Sign Up/Login**: Create an account or use demo login
-2. **Swipe on Trails**: 
-   - Swipe right (or click 💚) to like a trail
-   - Swipe left (or click ❌) to pass
-3. **Check Matches**: Click "Matches" to see trails you and friends both liked
-4. **Invite Friends**: Share the app URL with friends and start matching!
-
-## 🏗️ Project Structure
-
-```
-hikeapp/
-├── src/
-│   ├── components/
-│   │   ├── AuthForm.tsx       # Login/Signup component
-│   │   ├── Navbar.tsx         # Navigation bar
-│   │   └── TrailCard.tsx      # Swipeable trail card
-│   ├── pages/
-│   │   ├── Home.tsx           # Main swipe interface
-│   │   └── Matches.tsx        # Matched trails display
-│   ├── lib/
-│   │   ├── firebase.ts        # Firebase config
-│   │   └── firestoreHelpers.ts # Database functions
-│   ├── App.tsx                # Main app component
-│   ├── main.tsx               # App entry point
-│   └── index.css              # Global styles
-├── public/                    # PWA assets
-├── package.json
-├── vite.config.ts
-├── tailwind.config.js
-└── README.md
-```
-
-## 🎨 Customization
-
-### Adding More Trails
-
-Edit `src/lib/firestoreHelpers.ts` and add trails to the `initializeTrails()` function:
-
-```typescript
-{
-  name: "Your Trail Name",
-  image: "https://images.unsplash.com/...",
-  description: "Trail description",
-  lengthKm: 10,
-  durationHours: 4,
-  scenery: "Mountains, lakes",
-  pathType: "mountain"
-}
-```
-
-### Changing Colors
-
-Edit `tailwind.config.js`:
-
-```javascript
-theme: {
-  extend: {
-    colors: {
-      primary: '#10b981',  // Change to your color
-      secondary: '#3b82f6',
-    },
-  },
-}
-```
-
-## 🚀 Deployment
-
-### Deploy to Vercel
-
-1. **Install Vercel CLI** (optional):
-   ```bash
-   npm i -g vercel
-   ```
-
-2. **Build your app**:
-   ```bash
-   npm run build
-   ```
-
-3. **Deploy**:
-   
-   **Option A - Using Vercel CLI**:
-   ```bash
-   vercel
-   ```
-   
-   **Option B - Using Vercel Dashboard**:
-   - Push your code to GitHub
-   - Go to [Vercel](https://vercel.com)
-   - Click "Import Project"
-   - Select your repository
-   - Add environment variables from `.env`
-   - Deploy!
-
-4. **Add Environment Variables** in Vercel:
-   - Go to Project Settings → Environment Variables
-   - Add all `VITE_FIREBASE_*` variables from your `.env` file
-
-### Firebase Security Rules
-
-Before going to production, update your Firestore security rules:
-
-```javascript
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    // Users collection
-    match /users/{userId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth.uid == userId;
-    }
-    
-    // Trails collection
-    match /trails/{trailId} {
-      allow read: if request.auth != null;
-      allow write: if false; // Only admins can modify
-    }
-    
-    // User swipes
-    match /userSwipes/{userId}/swipes/{swipeId} {
-      allow read, write: if request.auth.uid == userId;
-    }
-    
-    // Matches
-    match /matches/{matchId} {
-      allow read: if request.auth != null && 
-                     request.auth.uid in resource.data.userIds;
-      allow write: if request.auth != null;
-    }
-  }
-}
-```
-
-## 📱 PWA Installation
-
-The app is configured as a PWA and can be installed:
-
-- **Mobile**: Tap the browser menu → "Add to Home Screen"
-- **Desktop**: Look for the install icon in the address bar
-
-## 🐛 Troubleshooting
-
-### Trails not appearing?
-- Check Firebase Console → Firestore Database
-- Ensure trails collection exists
-- Check browser console for errors
-
-### Authentication not working?
-- Verify Firebase Auth is enabled
-- Check your Firebase config in `.env`
-- Ensure Email/Password provider is enabled
-
-### Matches not showing?
-- Both users must swipe right on the same trail
-- Check Firestore for matches collection
-- Ensure real-time listeners are connected
-
-## 🤝 Contributing
-
-This is a template project. Feel free to:
-- Fork and modify
-- Add new features
-- Improve the UI
-- Add more trail data sources
-
-## 📄 License
-
-MIT License - feel free to use this project however you'd like!
-
-## 🎯 Future Enhancements
-
-- [ ] Filter trails by difficulty, length, or location
-- [ ] Upload custom trail images
-- [ ] Group matching for friend groups
-- [ ] Trail reviews and ratings
-- [ ] Map integration
-- [ ] Weather integration
-- [ ] Share matches on social media
-- [ ] AI-powered trail recommendations
-
-## 💬 Support
-
-For issues or questions:
-1. Check this README thoroughly
-2. Review Firebase Console for configuration
-3. Check browser console for errors
-4. Verify all dependencies are installed
-
----
-
-**Built with ❤️ for outdoor enthusiasts**
-
-Happy hiking! 🥾⛰️
+[MIT](LICENSE)

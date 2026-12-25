@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { Match, subscribeToMatches, getConnections } from '../lib/firestoreHelpers';
 import { auth } from '../lib/firebase';
 import { useCategory } from '../context/CategoryContext';
@@ -73,9 +74,9 @@ export default function Matches() {
             }
           </p>
           {connectedUserIds.size === 0 && (
-            <a href="/connections" className="btn-primary inline-block mb-4 text-sm sm:text-base">
+            <Link to="/connections" className="btn-primary inline-block mb-4 text-sm sm:text-base">
               👥 Go to Connections
-            </a>
+            </Link>
           )}
         </div>
       </div>
@@ -208,7 +209,7 @@ export default function Matches() {
                         <span className="flex items-center">
                           ⏱️ {(swipeItem.categoryData as any).runtime} min
                         </span>
-                        {typeof (swipeItem.categoryData as any).rating === 'number' && (
+                        {(swipeItem.categoryData as any).rating > 0 && (
                           <span className="flex items-center">
                             ⭐ {(swipeItem.categoryData as any).rating.toFixed(1)}
                           </span>
@@ -233,7 +234,7 @@ export default function Matches() {
                         <span className="flex items-center">
                           📖 {(swipeItem.categoryData as any).episodes} episodes
                         </span>
-                        {typeof (swipeItem.categoryData as any).rating === 'number' && (
+                        {(swipeItem.categoryData as any).rating > 0 && (
                           <span className="flex items-center">
                             ⭐ {(swipeItem.categoryData as any).rating.toFixed(1)}
                           </span>
@@ -258,7 +259,7 @@ export default function Matches() {
                         <span className="flex items-center">
                           📍 {(swipeItem.categoryData as any).location}
                         </span>
-                        {typeof (swipeItem.categoryData as any).rating === 'number' && (
+                        {(swipeItem.categoryData as any).rating > 0 && (
                           <span className="flex items-center">
                             ⭐ {(swipeItem.categoryData as any).rating.toFixed(1)}
                           </span>
@@ -291,12 +292,12 @@ export default function Matches() {
           <p className="text-sm sm:text-base text-gray-600 mb-3 sm:mb-4">
             Want more matches? Keep swiping!
           </p>
-          <a
-            href="/"
+          <Link
+            to="/"
             className="inline-block btn-primary text-sm sm:text-base"
           >
             ← Back to Discover
-          </a>
+          </Link>
         </div>
         </div>
       </div>

@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { auth, db } from '../lib/firebase';
-import { collection, getDocs, doc, deleteDoc, getDoc } from 'firebase/firestore';
+import { collection, getDocs, doc, deleteDoc, query, where } from 'firebase/firestore';
+import { getItem } from '../lib/firestoreHelpers';
 import { useCategory } from '../context/CategoryContext';
 import { SwipeItem, CategoryType } from '../types/categories';
 import CategorySelector from '../components/CategorySelector';
@@ -28,16 +30,6 @@ export default function MySwipes() {
     loadSwipes();
   }, []);
 
-  const getCategoryCollection = (category: CategoryType): string => {
-    switch (category) {
-      case 'hikes': return 'trails';
-      case 'movies': return 'movies';
-      case 'tv': return 'tvShows';
-      case 'restaurants': return 'restaurants';
-      default: return 'trails';
-    }
-  };
-
   const loadSwipes = async () => {
     if (!auth.currentUser) return;
 
@@ -50,15 +42,11 @@ export default function MySwipes() {
       for (const swipeDoc of swipesSnapshot.docs) {
         const swipeData = swipeDoc.data();
         const category = (swipeData.category || 'hikes') as CategoryType;
-        const collectionName = getCategoryCollection(category);
         
         // Fetch the actual item from the appropriate collection
         let item: SwipeItem | undefined;
         try {
-          const itemDoc = await getDoc(doc(db, collectionName, swipeDoc.id));
-          if (itemDoc.exists()) {
-            item = { id: itemDoc.id, ...itemDoc.data() } as SwipeItem;
-          }
+          item = (await getItem(category, swipeDoc.id)) ?? undefined;
         } catch (error) {
           console.error(`Error fetching item ${swipeDoc.id}:`, error);
         }
@@ -101,12 +89,12 @@ export default function MySwipes() {
       }
 
       // Delete all matches where this user is involved
-      const matchesRef = collection(db, 'matches');
+      const matchesRef = query(collection(db, 'matches'), where('userIds', 'array-contains', userId));
       const matchesSnapshot = await getDocs(matchesRef);
       
       for (const matchDoc of matchesSnapshot.docs) {
         const matchData = matchDoc.data();
-        if (matchData.userIds && matchData.userIds.includes(userId)) {
+        if (matchData.userIds) {
           await deleteDoc(doc(db, 'matches', matchDoc.id));
         }
       }
@@ -133,12 +121,12 @@ export default function MySwipes() {
       await deleteDoc(doc(db, 'userSwipes', userId, 'swipes', deleteItemId));
 
       // Delete any matches involving this user and item
-      const matchesRef = collection(db, 'matches');
+      const matchesRef = query(collection(db, 'matches'), where('userIds', 'array-contains', userId));
       const matchesSnapshot = await getDocs(matchesRef);
       
       for (const matchDoc of matchesSnapshot.docs) {
         const matchData = matchDoc.data();
-        if (matchData.trailId === deleteItemId && matchData.userIds?.includes(userId)) {
+        if (matchData.trailId === deleteItemId) {
           await deleteDoc(doc(db, 'matches', matchDoc.id));
         }
       }
@@ -189,7 +177,7 @@ export default function MySwipes() {
         <>
           <span>📅 {movieData.year}</span>
           <span>⏱️ {movieData.runtime} min</span>
-          <span>⭐ {movieData.rating}/10</span>
+          {movieData.rating > 0 && <span>⭐ {movieData.rating}/10</span>}
         </>
       );
     }
@@ -198,7 +186,7 @@ export default function MySwipes() {
       return (
         <>
           <span>📺 {tvData.seasons} seasons</span>
-          <span>⭐ {tvData.rating}/10</span>
+          {tvData.rating > 0 && <span>⭐ {tvData.rating}/10</span>}
         </>
       );
     }
@@ -207,7 +195,7 @@ export default function MySwipes() {
       return (
         <>
           <span>💰 {restaurantData.priceRange}</span>
-          <span>⭐ {restaurantData.rating}/5</span>
+          {restaurantData.rating > 0 && <span>⭐ {restaurantData.rating}/5</span>}
           <span>📍 {restaurantData.location}</span>
         </>
       );
@@ -269,9 +257,9 @@ export default function MySwipes() {
             <p className="text-sm sm:text-base text-gray-600 mb-4 sm:mb-6">
               Start swiping to see items here!
             </p>
-            <a href="/" className="btn-primary inline-block text-sm sm:text-base">
+            <Link to="/" className="btn-primary inline-block text-sm sm:text-base">
               ← Start Swiping
-            </a>
+            </Link>
           </div>
         ) : (
           <>

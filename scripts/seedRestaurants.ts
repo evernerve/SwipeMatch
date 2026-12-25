@@ -1,6 +1,5 @@
-import { doc, setDoc, Timestamp } from 'firebase/firestore';
 import { SwipeItem } from '../src/types/categories';
-import { db } from './firebaseConfig';
+import { db, Timestamp } from './admin';
 
 const restaurantData: Omit<SwipeItem, 'id'>[] = [
   {
@@ -221,7 +220,7 @@ async function seedRestaurants() {
     for (const restaurant of restaurantData) {
       const restaurantId = restaurant.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
       const now = Timestamp.now();
-      await setDoc(doc(db, 'restaurants', restaurantId), {
+      await db.collection('restaurants').doc(restaurantId).set({
         ...restaurant,
         id: restaurantId,
         createdAt: now,
@@ -237,4 +236,4 @@ async function seedRestaurants() {
   }
 }
 
-seedRestaurants();
+export const done = seedRestaurants();

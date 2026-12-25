@@ -14,7 +14,7 @@ export default function Home() {
   const { activeCategory } = useCategory();
   const [items, setItems] = useState<SwipeItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [currentIndex, setCurrentIndex] = useState(-1);
   const [lastDirection, setLastDirection] = useState<string>('');
   const [showAddModal, setShowAddModal] = useState(false);
   const [showToast, setShowToast] = useState(false);
@@ -26,10 +26,10 @@ export default function Home() {
 
   const loadItems = async () => {
     setLoading(true);
+    setLastDirection('');
     try {
       if (!auth.currentUser) return;
       const unswipedItems = await getUnswipedCategoryItems(auth.currentUser.uid, activeCategory);
-      console.log(`📦 Loaded ${unswipedItems.length} items for ${activeCategory}:`, unswipedItems);
       setItems(unswipedItems);
       setCurrentIndex(unswipedItems.length - 1);
     } catch (error) {
@@ -39,7 +39,9 @@ export default function Home() {
     }
   };
 
-  const swiped = async (direction: string, item: SwipeItem) => {
+  const swiped = async (direction: string, item: SwipeItem, index: number) => {
+    // Move on as soon as the card is thrown, so a quick next tap is not lost
+    setCurrentIndex(index - 1);
     setLastDirection(direction);
     
     if (!auth.currentUser) return;
@@ -51,10 +53,6 @@ export default function Home() {
     } catch (error) {
       console.error('Error recording swipe:', error);
     }
-  };
-
-  const outOfFrame = (idx: number) => {
-    setCurrentIndex(idx - 1);
   };
 
   const canSwipe = currentIndex >= 0;
@@ -70,7 +68,7 @@ export default function Home() {
 
   const swipe = async (dir: string) => {
     if (canSwipe && currentIndex < items.length) {
-      // @ts-ignore
+      // @ts-expect-error react-tinder-card does not type its ref
       await childRefs[currentIndex].current.swipe(dir);
     }
   };
@@ -144,20 +142,19 @@ export default function Home() {
       <div className="min-h-[calc(100vh-128px)] bg-gradient-to-br from-green-50 to-blue-50 py-4 sm:py-6 px-2 sm:px-4">
         <div className="max-w-md mx-auto">
         {/* Cards Container */}
-        <div className="relative h-[500px] sm:h-[600px] mb-4">
+        <div className="relative h-[500px] sm:h-[600px] mb-4 select-none">
           {items.map((item, index) => {
-            // Only render cards that are close to being shown (current card and next 2)
-            const shouldRender = index >= currentIndex - 2 && index <= currentIndex;
+            // Render the current card, the next 2, and the one that is still flying out
+            const shouldRender = index >= currentIndex - 2 && index <= currentIndex + 1;
             
             if (!shouldRender) return null;
             
             return (
               <TinderCard
-                // @ts-ignore
+                // @ts-expect-error react-tinder-card does not type its ref
                 ref={childRefs[index]}
                 key={item.id}
-                onSwipe={(dir) => swiped(dir, item)}
-                onCardLeftScreen={() => outOfFrame(index)}
+                onSwipe={(dir) => swiped(dir, item, index)}
                 preventSwipe={['up', 'down']}
                 className="absolute w-full"
               >
@@ -200,7 +197,7 @@ export default function Home() {
         {/* Instructions */}
         <div className="text-center mb-3">
           <p className="text-sm text-gray-600">
-            Swipe right to like • Swipe left to pass
+            Right to like • Left to pass
           </p>
         </div>
 

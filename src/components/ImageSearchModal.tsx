@@ -21,7 +21,6 @@ export function ImageSearchModal({
   isOpen, 
   onClose, 
   onSelectImage, 
-  category: _category,
   searchQuery = '' 
 }: ImageSearchModalProps) {
   const [query, setQuery] = useState(searchQuery);

@@ -14,6 +14,7 @@ import {
   where,
   updateDoc,
   deleteDoc,
+  writeBatch,
   Timestamp,
   onSnapshot,
 } from 'firebase/firestore';
@@ -44,7 +45,6 @@ export interface UserProfile {
   uid: string;
   displayName: string;
   username: string;
-  email: string;
   createdAt: Timestamp;
 }
 
@@ -101,113 +101,62 @@ export interface ResetRequest {
 // Authentication Functions
 
 /**
- * Check if username is already taken
+ * Usernames live in their own collection, keyed by name. A signed-out visitor can
+ * look up one exact name (needed for username login) but cannot list them.
  */
-export const isUsernameTaken = async (username: string): Promise<boolean> => {
-  const usersRef = collection(db, 'users');
-  const q = query(usersRef, where('username', '==', username.toLowerCase()));
-  const snapshot = await getDocs(q);
-  return !snapshot.empty;
+const getUsernameRecord = async (username: string): Promise<{ uid: string; email: string } | null> => {
+  const snap = await getDoc(doc(db, 'usernames', username.trim().toLowerCase()));
+  return snap.exists() ? (snap.data() as { uid: string; email: string }) : null;
 };
 
 /**
  * Sign up a new user with username, email and password
  */
 export const signUp = async (username: string, email: string, password: string, displayName: string): Promise<User> => {
-  try {
-    // Normalize inputs
-    const normalizedUsername = username.trim().toLowerCase();
-    const normalizedEmail = email.trim().toLowerCase();
-    const normalizedDisplayName = displayName.trim();
+  const normalizedUsername = username.trim().toLowerCase();
+  const normalizedEmail = email.trim().toLowerCase();
 
-    // Check if username is taken
-    const usernameTaken = await isUsernameTaken(normalizedUsername);
-    if (usernameTaken) {
-      const error: any = new Error('Username is already taken');
-      error.code = 'app/username-taken';
-      throw error;
-    }
-
-    // Create Firebase auth account
-    const userCredential = await createUserWithEmailAndPassword(auth, normalizedEmail, password);
-    const user = userCredential.user;
-
-    // Create user profile in Firestore
-    await setDoc(doc(db, 'users', user.uid), {
-      uid: user.uid,
-      displayName: normalizedDisplayName,
-      username: normalizedUsername,
-      email: normalizedEmail,
-      createdAt: Timestamp.now(),
-    });
-
-    return user;
-  } catch (error: any) {
-    // Re-throw with additional context
-    console.error('Sign up error:', error);
+  if (await getUsernameRecord(normalizedUsername)) {
+    const error: any = new Error('Username is already taken');
+    error.code = 'app/username-taken';
     throw error;
   }
-};
 
-/**
- * Get email from username
- */
-export const getEmailFromUsername = async (username: string): Promise<string | null> => {
-  const usersRef = collection(db, 'users');
-  const q = query(usersRef, where('username', '==', username.toLowerCase()));
-  const snapshot = await getDocs(q);
-  
-  if (snapshot.empty) {
-    return null;
+  const { user } = await createUserWithEmailAndPassword(auth, normalizedEmail, password);
+
+  try {
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'usernames', normalizedUsername), { uid: user.uid, email: normalizedEmail });
+    batch.set(doc(db, 'users', user.uid), {
+      uid: user.uid,
+      displayName: displayName.trim(),
+      username: normalizedUsername,
+      createdAt: Timestamp.now(),
+    });
+    await batch.commit();
+  } catch (error) {
+    // Someone claimed the name in the meantime: don't leave a half-created account.
+    await user.delete();
+    throw error;
   }
-  
-  const userData = snapshot.docs[0].data();
-  return userData.email;
+
+  return user;
 };
 
 /**
  * Sign in an existing user with username and password
  */
 export const signIn = async (username: string, password: string): Promise<User> => {
-  try {
-    // Normalize username
-    const normalizedUsername = username.trim().toLowerCase();
+  const record = await getUsernameRecord(username);
 
-    // Look up email from username
-    const email = await getEmailFromUsername(normalizedUsername);
-    
-    if (!email) {
-      const error: any = new Error('Username not found');
-      error.code = 'app/username-not-found';
-      throw error;
-    }
-    
-    const userCredential = await signInWithEmailAndPassword(auth, email, password);
-    return userCredential.user;
-  } catch (error: any) {
-    // Re-throw with additional context
-    console.error('Sign in error:', error);
+  if (!record) {
+    const error: any = new Error('Username not found');
+    error.code = 'app/username-not-found';
     throw error;
   }
-};
 
-/**
- * Demo user login (bypasses authentication for testing)
- */
-export const signInAsDemo = async (): Promise<User> => {
-  // Create a demo account
-  const timestamp = Date.now();
-  const demoUsername = `demo${timestamp}`;
-  const demoEmail = `demo_${timestamp}@hikematch.app`;
-  const demoPassword = 'demo123456';
-  const demoDisplayName = `Demo User ${Math.floor(Math.random() * 1000)}`;
-  
-  try {
-    return await signUp(demoUsername, demoEmail, demoPassword, demoDisplayName);
-  } catch (error) {
-    console.error('Demo login error:', error);
-    throw error;
-  }
+  const userCredential = await signInWithEmailAndPassword(auth, record.email, password);
+  return userCredential.user;
 };
 
 /**
@@ -230,176 +179,78 @@ export const getUserProfile = async (uid: string): Promise<UserProfile | null> =
   return null;
 };
 
-// Trail Functions
+// Item helpers
 
-/**
- * Get all trails from Firestore
- */
-export const getAllTrails = async (): Promise<Trail[]> => {
-  const trailsRef = collection(db, 'trails');
-  const querySnapshot = await getDocs(trailsRef);
-  
-  return querySnapshot.docs.map(doc => ({
-    id: doc.id,
-    ...doc.data(),
-  } as Trail));
+const getCategoryCollection = (category: CategoryType): string => {
+  const collectionMap: Record<CategoryType, string> = {
+    hikes: 'trails',
+    movies: 'movies',
+    tv: 'tvShows',
+    restaurants: 'restaurants',
+  };
+  return collectionMap[category];
 };
 
 /**
- * Get a single trail by ID
+ * Turn a stored document into a SwipeItem. Curated trails are stored flat
+ * (Trail shape); everything else, including user-added trails, is already a SwipeItem.
  */
-export const getTrailById = async (trailId: string): Promise<Trail | null> => {
-  const docRef = doc(db, 'trails', trailId);
-  const docSnap = await getDoc(docRef);
-
-  if (docSnap.exists()) {
-    return { id: docSnap.id, ...docSnap.data() } as Trail;
+export const toSwipeItem = (category: CategoryType, id: string, data: any): SwipeItem => {
+  if (category === 'hikes' && !data.categoryData) {
+    const { name, image, description, ...categoryData } = data as Trail;
+    return { id, category, name, image, description, categoryData };
   }
-  return null;
+  return { ...data, id, category } as SwipeItem;
 };
 
-// Swipe Functions
-
-/**
- * Record a user's swipe on a trail
- */
-export const recordSwipe = async (userId: string, trailId: string, liked: boolean): Promise<void> => {
-  const swipeRef = doc(db, 'userSwipes', userId, 'swipes', trailId);
-  
-  console.log('💾 Recording swipe:', { userId, trailId, liked });
-  
-  await setDoc(swipeRef, {
-    userId,
-    trailId,
-    liked,
-    swipedAt: Timestamp.now(),
-  });
-
-  console.log('✅ Swipe recorded successfully');
-
-  // Check for matches if the user liked the trail
-  if (liked) {
-    console.log('❤️ User liked trail, checking for matches...');
-    await checkForMatches(userId, trailId);
-  }
-};
-
-/**
- * Get all swipes for a user
- */
-export const getUserSwipes = async (userId: string): Promise<string[]> => {
-  const swipesRef = collection(db, 'userSwipes', userId, 'swipes');
-  const querySnapshot = await getDocs(swipesRef);
-  
-  return querySnapshot.docs.map(doc => doc.id);
-};
-
-/**
- * Get trails that the user hasn't swiped on yet
- */
-export const getUnswipedTrails = async (userId: string): Promise<Trail[]> => {
-  const allTrails = await getAllTrails();
-  const swipedTrailIds = await getUserSwipes(userId);
-  
-  return allTrails.filter(trail => !swipedTrailIds.includes(trail.id));
+export const getItem = async (category: CategoryType, itemId: string): Promise<SwipeItem | null> => {
+  const snap = await getDoc(doc(db, getCategoryCollection(category), itemId));
+  return snap.exists() ? toSwipeItem(category, snap.id, snap.data()) : null;
 };
 
 // Match Functions
 
 /**
- * Check if two users both liked the same trail and create a match
+ * Create the match for two connected users and one item, if both liked it.
  */
-const checkForMatches = async (userId: string, trailId: string): Promise<void> => {
-  console.log('🔍 Checking for matches:', { userId, trailId });
-  
-  // Get all users from the users collection
-  const usersRef = collection(db, 'users');
-  const usersSnapshot = await getDocs(usersRef);
-  
-  console.log('📊 Total users in database:', usersSnapshot.docs.length);
-  
-  const usersWhoLiked: string[] = [];
-  
-  // Check each user to see if they liked this trail
-  for (const userDoc of usersSnapshot.docs) {
-    const swipeRef = doc(db, 'userSwipes', userDoc.id, 'swipes', trailId);
-    const swipeSnap = await getDoc(swipeRef);
-    
-    if (swipeSnap.exists() && swipeSnap.data().liked) {
-      usersWhoLiked.push(userDoc.id);
-      console.log('✅ User liked this trail:', userDoc.id);
-    }
-  }
+const createMatchIfMutual = async (
+  userId: string,
+  friendId: string,
+  itemId: string,
+  category: CategoryType
+): Promise<void> => {
+  const friendSwipe = await getDoc(doc(db, 'userSwipes', friendId, 'swipes', itemId));
+  if (!friendSwipe.exists() || !friendSwipe.data().liked) return;
 
-  console.log('💚 Users who liked trail:', usersWhoLiked.length);
+  const userIds = [userId, friendId].sort();
+  const matchRef = doc(db, 'matches', `${userIds.join('_')}_${itemId}`);
+  if ((await getDoc(matchRef)).exists()) return;
 
-  // Create matches for all pairs of users who liked this trail
-  if (usersWhoLiked.length >= 2) {
-    console.log('🎉 Creating matches!');
-    for (let i = 0; i < usersWhoLiked.length; i++) {
-      for (let j = i + 1; j < usersWhoLiked.length; j++) {
-        const user1 = usersWhoLiked[i];
-        const user2 = usersWhoLiked[j];
-        
-        // Create a consistent match ID
-        const matchId = [user1, user2].sort().join('_') + '_' + trailId;
-        
-        // Check if match already exists
-        const matchRef = doc(db, 'matches', matchId);
-        const matchSnap = await getDoc(matchRef);
-        
-        if (!matchSnap.exists()) {
-          // Get user profiles
-          const user1Profile = await getUserProfile(user1);
-          const user2Profile = await getUserProfile(user2);
-          
-          await setDoc(matchRef, {
-            trailId,
-            userIds: [user1, user2],
-            userProfiles: [
-              {
-                uid: user1,
-                username: user1Profile?.username || '',
-                displayName: user1Profile?.displayName || ''
-              },
-              {
-                uid: user2,
-                username: user2Profile?.username || '',
-                displayName: user2Profile?.displayName || ''
-              }
-            ],
-            matchedAt: Timestamp.now(),
-          });
-          console.log('✨ Match created!', { matchId, user1, user2, trailId });
-        } else {
-          console.log('ℹ️ Match already exists:', matchId);
-        }
-      }
-    }
-  }
+  const profiles = await Promise.all(userIds.map(getUserProfile));
+  await setDoc(matchRef, {
+    itemId,
+    trailId: itemId, // Keep for backward compatibility
+    category,
+    userIds,
+    userProfiles: userIds.map((uid, i) => ({
+      uid,
+      username: profiles[i]?.username || '',
+      displayName: profiles[i]?.displayName || '',
+    })),
+    matchedAt: Timestamp.now(),
+  });
 };
 
 /**
- * Get all matches for a user
+ * Likes made before two users became friends still count.
  */
-export const getUserMatches = async (userId: string): Promise<Match[]> => {
-  const matchesRef = collection(db, 'matches');
-  const q = query(matchesRef, where('userIds', 'array-contains', userId));
-  const querySnapshot = await getDocs(q);
-  
-  const matches: Match[] = [];
-  
-  for (const docSnap of querySnapshot.docs) {
-    const matchData = docSnap.data();
-    const trail = await getTrailById(matchData.trailId);
-    
-    matches.push({
-      ...matchData,
-      trail: trail || undefined,
-    } as Match);
+const createMatchesForNewFriend = async (userId: string, friendId: string): Promise<void> => {
+  const liked = await getDocs(
+    query(collection(db, 'userSwipes', userId, 'swipes'), where('liked', '==', true))
+  );
+  for (const swipe of liked.docs) {
+    await createMatchIfMutual(userId, friendId, swipe.id, swipe.data().category || 'hikes');
   }
-  
-  return matches;
 };
 
 /**
@@ -418,29 +269,8 @@ export const subscribeToMatches = (
     for (const docSnap of snapshot.docs) {
       const matchData = docSnap.data();
       
-      // Get the matched item based on category
       const category = (matchData.category || 'hikes') as CategoryType;
-      const itemId = matchData.itemId || matchData.trailId;
-      
-      let matchedItem: SwipeItem | null = null;
-      
-      if (category === 'hikes') {
-        const trail = await getTrailById(itemId);
-        if (trail) {
-          matchedItem = trailToSwipeItem(trail);
-        }
-      } else {
-        const collectionName = getCategoryCollection(category);
-        const itemRef = doc(db, collectionName, itemId);
-        const itemSnap = await getDoc(itemRef);
-        
-        if (itemSnap.exists()) {
-          matchedItem = {
-            id: itemSnap.id,
-            ...itemSnap.data(),
-          } as SwipeItem;
-        }
-      }
+      const matchedItem = await getItem(category, matchData.itemId || matchData.trailId);
       
       matches.push({
         ...matchData,
@@ -459,15 +289,8 @@ export const subscribeToMatches = (
  * Get user by username
  */
 export const getUserByUsername = async (username: string): Promise<UserProfile | null> => {
-  const usersRef = collection(db, 'users');
-  const q = query(usersRef, where('username', '==', username.toLowerCase()));
-  const snapshot = await getDocs(q);
-  
-  if (snapshot.empty) {
-    return null;
-  }
-  
-  return snapshot.docs[0].data() as UserProfile;
+  const record = await getUsernameRecord(username);
+  return record ? getUserProfile(record.uid) : null;
 };
 
 /**
@@ -487,44 +310,23 @@ export const sendConnectionRequest = async (toUsername: string): Promise<'sent' 
     throw new Error('Cannot send request to yourself');
   }
   
-  // Check if already connected
-  const isConnected = await checkConnection(toUser.uid);
-  if (isConnected) {
+  if (await checkConnection(toUser.uid)) {
     throw new Error('Already connected with this user');
   }
   
-  // Check if there's already a pending request FROM them TO us
-  const requestsRef = collection(db, 'connectionRequests');
-  const reverseRequest = query(
-    requestsRef,
-    where('fromUserId', '==', toUser.uid),
-    where('toUserId', '==', fromUser.uid),
-    where('status', '==', 'pending')
-  );
-  const reverseSnapshot = await getDocs(reverseRequest);
-  
-  if (!reverseSnapshot.empty) {
-    // They already sent us a request! Auto-accept it instead of creating a new one
-    const existingRequestId = reverseSnapshot.docs[0].id;
-    await acceptConnectionRequest(existingRequestId);
+  // If they already asked us, accept that request instead of creating a second one
+  const reverse = await getDoc(doc(db, 'connectionRequests', `${toUser.uid}_${fromUser.uid}`));
+  if (reverse.exists() && reverse.data().status === 'pending') {
+    await acceptConnectionRequest(reverse.id);
     return 'connected';
   }
   
-  // Check if we already sent them a request
-  const forwardRequest = query(
-    requestsRef,
-    where('fromUserId', '==', fromUser.uid),
-    where('toUserId', '==', toUser.uid),
-    where('status', '==', 'pending')
-  );
-  const forwardSnapshot = await getDocs(forwardRequest);
-  
-  if (!forwardSnapshot.empty) {
+  const requestRef = doc(db, 'connectionRequests', `${fromUser.uid}_${toUser.uid}`);
+  const existing = await getDoc(requestRef);
+  if (existing.exists() && existing.data().status === 'pending') {
     throw new Error('Connection request already sent');
   }
   
-  // Create the request
-  const requestRef = doc(collection(db, 'connectionRequests'));
   await setDoc(requestRef, {
     id: requestRef.id,
     fromUserId: fromUser.uid,
@@ -592,62 +394,32 @@ export const acceptConnectionRequest = async (requestId: string): Promise<void> 
     throw new Error('Request has already been processed');
   }
   
-  // Check if connection already exists (prevents duplicates)
-  const existingConnection = await checkConnection(
-    request.fromUserId === auth.currentUser.uid ? request.toUserId : request.fromUserId
-  );
-  
-  if (existingConnection) {
-    // Connection already exists, just update request status
-    await updateDoc(requestRef, { status: 'accepted' });
-    return;
-  }
-  
-  // Update request status
   await updateDoc(requestRef, { status: 'accepted' });
   
-  // Get display names
   const [fromUserProfile, toUserProfile] = await Promise.all([
     getUserProfile(request.fromUserId),
     getUserProfile(request.toUserId)
   ]);
   
-  // Create bidirectional connections
-  const connection1Ref = doc(collection(db, 'connections'));
-  await setDoc(connection1Ref, {
+  // One document per direction, with a predictable ID so security rules can check it
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'connections', `${request.fromUserId}_${request.toUserId}`), {
     userId: request.fromUserId,
     connectedUserId: request.toUserId,
     connectedUsername: request.toUsername,
     connectedDisplayName: toUserProfile?.displayName || '',
     connectedAt: Timestamp.now()
   });
-  
-  const connection2Ref = doc(collection(db, 'connections'));
-  await setDoc(connection2Ref, {
+  batch.set(doc(db, 'connections', `${request.toUserId}_${request.fromUserId}`), {
     userId: request.toUserId,
     connectedUserId: request.fromUserId,
     connectedUsername: request.fromUsername,
     connectedDisplayName: fromUserProfile?.displayName || request.fromDisplayName,
     connectedAt: Timestamp.now()
   });
-  
-  // Check for and handle reciprocal pending request
-  const requestsRef = collection(db, 'connectionRequests');
-  const reciprocalQuery = query(
-    requestsRef,
-    where('fromUserId', '==', request.toUserId),
-    where('toUserId', '==', request.fromUserId),
-    where('status', '==', 'pending')
-  );
-  
-  const reciprocalSnapshot = await getDocs(reciprocalQuery);
-  
-  // If there's a reciprocal request, mark it as accepted too
-  if (!reciprocalSnapshot.empty) {
-    for (const doc of reciprocalSnapshot.docs) {
-      await updateDoc(doc.ref, { status: 'accepted' });
-    }
-  }
+  await batch.commit();
+
+  await createMatchesForNewFriend(request.toUserId, request.fromUserId);
 };
 
 /**
@@ -661,8 +433,7 @@ export const rejectConnectionRequest = async (requestId: string): Promise<void> 
     throw new Error('Request not found');
   }
   
-  const request = requestSnap.data() as ConnectionRequest;
-  await setDoc(requestRef, { ...request, status: 'rejected' });
+  await updateDoc(requestRef, { status: 'rejected' });
 };
 
 /**
@@ -683,60 +454,24 @@ export const getConnections = async (): Promise<Connection[]> => {
  */
 export const checkConnection = async (userId: string): Promise<boolean> => {
   if (!auth.currentUser) return false;
-  
-  const connectionsRef = collection(db, 'connections');
-  const q = query(
-    connectionsRef,
-    where('userId', '==', auth.currentUser.uid),
-    where('connectedUserId', '==', userId)
-  );
-  const snapshot = await getDocs(q);
-  
-  return !snapshot.empty;
+  return (await getDoc(doc(db, 'connections', `${auth.currentUser.uid}_${userId}`))).exists();
 };
 
 /**
- * Remove a connection (unfriend)
- * Deletes both sides of the bidirectional connection
+ * Remove a connection (unfriend): deletes both directions and the old requests,
+ * so that neither side can recreate the link without asking again.
  */
 export const removeConnection = async (connectedUserId: string): Promise<void> => {
   if (!auth.currentUser) {
     throw new Error('You must be logged in');
   }
 
-  const currentUserId = auth.currentUser.uid;
-
-  // Delete connection from current user's side
-  const connectionsRef = collection(db, 'connections');
-  const userConnectionQuery = query(
-    connectionsRef,
-    where('userId', '==', currentUserId),
-    where('connectedUserId', '==', connectedUserId)
-  );
-  const userConnectionSnapshot = await getDocs(userConnectionQuery);
-
-  // Delete connection from other user's side
-  const otherConnectionQuery = query(
-    connectionsRef,
-    where('userId', '==', connectedUserId),
-    where('connectedUserId', '==', currentUserId)
-  );
-  const otherConnectionSnapshot = await getDocs(otherConnectionQuery);
-
-  // Delete all matching connection documents (should be 2: one for each user)
-  const deletePromises: Promise<void>[] = [];
-  
-  userConnectionSnapshot.docs.forEach(doc => {
-    deletePromises.push(deleteDoc(doc.ref));
-  });
-  
-  otherConnectionSnapshot.docs.forEach(doc => {
-    deletePromises.push(deleteDoc(doc.ref));
-  });
-
-  await Promise.all(deletePromises);
-
-  console.log('✅ Connection removed:', { currentUserId, connectedUserId, docsDeleted: deletePromises.length });
+  const me = auth.currentUser.uid;
+  for (const id of [`${me}_${connectedUserId}`, `${connectedUserId}_${me}`]) {
+    await deleteDoc(doc(db, 'connections', id));
+    const requestRef = doc(db, 'connectionRequests', id);
+    if ((await getDoc(requestRef)).exists()) await deleteDoc(requestRef);
+  }
 };
 
 // ============================================================================
@@ -744,67 +479,11 @@ export const removeConnection = async (connectedUserId: string): Promise<void> =
 // ============================================================================
 
 /**
- * Helper to convert Trail to SwipeItem format for backward compatibility
- */
-export const trailToSwipeItem = (trail: Trail): SwipeItem => {
-  return {
-    id: trail.id,
-    category: 'hikes',
-    name: trail.name,
-    image: trail.image,
-    description: trail.description,
-    categoryData: {
-      lengthKm: trail.lengthKm,
-      durationHours: trail.durationHours,
-      difficulty: trail.difficulty,
-      elevationGainM: trail.elevationGainM,
-      location: trail.location,
-      distanceFromMunichKm: trail.distanceFromMunichKm,
-      publicTransportTime: trail.publicTransportTime,
-      scenery: trail.scenery,
-      pathType: trail.pathType,
-      specialFeature: trail.specialFeature,
-      detailedDescription: trail.detailedDescription,
-      highlights: trail.highlights,
-    }
-  };
-};
-
-/**
- * Get collection name for a category
- */
-const getCategoryCollection = (category: CategoryType): string => {
-  // Map categories to their Firestore collections
-  const collectionMap: Record<CategoryType, string> = {
-    'hikes': 'trails',  // Use existing trails collection
-    'movies': 'movies',
-    'tv': 'tvShows',
-    'restaurants': 'restaurants'
-  };
-  return collectionMap[category];
-};
-
-/**
  * Get all items for a specific category
  */
 export const getCategoryItems = async (category: CategoryType): Promise<SwipeItem[]> => {
-  const collectionName = getCategoryCollection(category);
-  const itemsRef = collection(db, collectionName);
-  const querySnapshot = await getDocs(itemsRef);
-  
-  if (category === 'hikes') {
-    // Convert trails to SwipeItem format
-    return querySnapshot.docs.map(doc => {
-      const trail = { id: doc.id, ...doc.data() } as Trail;
-      return trailToSwipeItem(trail);
-    });
-  }
-  
-  // For other categories, data is already in SwipeItem format
-  return querySnapshot.docs.map(doc => ({
-    id: doc.id,
-    ...doc.data(),
-  } as SwipeItem));
+  const snapshot = await getDocs(collection(db, getCategoryCollection(category)));
+  return snapshot.docs.map(d => toSwipeItem(category, d.id, d.data()));
 };
 
 /**
@@ -861,17 +540,11 @@ export const getUserCategorySwipes = async (
   category: CategoryType
 ): Promise<string[]> => {
   const swipesRef = collection(db, 'userSwipes', userId, 'swipes');
-  const q = query(swipesRef, where('category', '==', category));
-  const querySnapshot = await getDocs(q);
-  
-  // Also check old swipes without category field (for backward compatibility with trails)
-  if (category === 'hikes') {
-    const allSwipes = collection(db, 'userSwipes', userId, 'swipes');
-    const allSnapshot = await getDocs(allSwipes);
-    return allSnapshot.docs.map(doc => doc.id);
-  }
-  
-  return querySnapshot.docs.map(doc => doc.id);
+  // Old trail swipes have no category field, so hikes reads every swipe
+  const snapshot = await getDocs(
+    category === 'hikes' ? swipesRef : query(swipesRef, where('category', '==', category))
+  );
+  return snapshot.docs.map(doc => doc.id);
 };
 
 /**
@@ -885,8 +558,6 @@ export const recordCategorySwipe = async (
 ): Promise<void> => {
   const swipeRef = doc(db, 'userSwipes', userId, 'swipes', itemId);
   
-  console.log('💾 Recording category swipe:', { userId, itemId, category, liked });
-  
   await setDoc(swipeRef, {
     userId,
     itemId,
@@ -896,90 +567,10 @@ export const recordCategorySwipe = async (
     swipedAt: Timestamp.now(),
   });
 
-  console.log('✅ Category swipe recorded successfully');
-
-  // Check for matches if the user liked the item
   if (liked) {
-    console.log('❤️ User liked item, checking for matches...');
-    await checkForCategoryMatches(userId, itemId, category);
-  }
-};
-
-/**
- * Check for matches in a specific category
- */
-const checkForCategoryMatches = async (
-  userId: string,
-  itemId: string,
-  category: CategoryType
-): Promise<void> => {
-  console.log('🔍 Checking for category matches:', { userId, itemId, category });
-  
-  // Get all users from the users collection
-  const usersRef = collection(db, 'users');
-  const usersSnapshot = await getDocs(usersRef);
-  
-  console.log('📊 Total users in database:', usersSnapshot.docs.length);
-  
-  const usersWhoLiked: string[] = [];
-  
-  // Check each user to see if they liked this item
-  for (const userDoc of usersSnapshot.docs) {
-    const swipeRef = doc(db, 'userSwipes', userDoc.id, 'swipes', itemId);
-    const swipeSnap = await getDoc(swipeRef);
-    
-    if (swipeSnap.exists() && swipeSnap.data().liked) {
-      usersWhoLiked.push(userDoc.id);
-      console.log('✅ User liked this item:', userDoc.id);
-    }
-  }
-
-  console.log('💚 Users who liked item:', usersWhoLiked.length);
-
-  // Create matches for all pairs of users who liked this item
-  if (usersWhoLiked.length >= 2) {
-    console.log('🎉 Creating matches!');
-    for (let i = 0; i < usersWhoLiked.length; i++) {
-      for (let j = i + 1; j < usersWhoLiked.length; j++) {
-        const user1 = usersWhoLiked[i];
-        const user2 = usersWhoLiked[j];
-        
-        // Create a consistent match ID
-        const matchId = [user1, user2].sort().join('_') + '_' + itemId;
-        
-        // Check if match already exists
-        const matchRef = doc(db, 'matches', matchId);
-        const matchSnap = await getDoc(matchRef);
-        
-        if (!matchSnap.exists()) {
-          // Get user profiles
-          const user1Profile = await getUserProfile(user1);
-          const user2Profile = await getUserProfile(user2);
-          
-          await setDoc(matchRef, {
-            itemId,
-            trailId: itemId, // Keep for backward compatibility
-            category,
-            userIds: [user1, user2],
-            userProfiles: [
-              {
-                uid: user1,
-                username: user1Profile?.username || '',
-                displayName: user1Profile?.displayName || ''
-              },
-              {
-                uid: user2,
-                username: user2Profile?.username || '',
-                displayName: user2Profile?.displayName || ''
-              }
-            ],
-            matchedAt: Timestamp.now(),
-          });
-          console.log('✨ Match created!', { matchId, user1, user2, itemId, category });
-        } else {
-          console.log('ℹ️ Match already exists:', matchId);
-        }
-      }
+    const connections = await getConnections();
+    for (const { connectedUserId } of connections) {
+      await createMatchIfMutual(userId, connectedUserId, itemId, category);
     }
   }
 };
@@ -1012,7 +603,7 @@ export const createUserContribution = async (
       priceRange: validatedCategoryData.priceRange || '€€',
       location: validatedCategoryData.location || 'Munich',
       address: validatedCategoryData.address || 'Address not provided',
-      rating: validatedCategoryData.rating || 4.0,
+      rating: validatedCategoryData.rating || 0,
       reviewCount: validatedCategoryData.reviewCount || 0,
       phone: validatedCategoryData.phone || '',
       website: validatedCategoryData.website || '',
@@ -1031,7 +622,7 @@ export const createUserContribution = async (
       genres: validatedCategoryData.genres || ['Drama'],
       director: validatedCategoryData.director || 'Unknown',
       cast: validatedCategoryData.cast || [],
-      rating: validatedCategoryData.rating || 7.0,
+      rating: validatedCategoryData.rating || 0,
       voteCount: validatedCategoryData.voteCount || 0,
       plot: validatedCategoryData.plot || description,
       language: validatedCategoryData.language || 'English',
@@ -1050,7 +641,7 @@ export const createUserContribution = async (
       genres: validatedCategoryData.genres || ['Drama'],
       creator: validatedCategoryData.creator || 'Unknown',
       cast: validatedCategoryData.cast || [],
-      rating: validatedCategoryData.rating || 7.0,
+      rating: validatedCategoryData.rating || 0,
       voteCount: validatedCategoryData.voteCount || 0,
       plot: validatedCategoryData.plot || description,
       network: validatedCategoryData.network || 'Unknown',
@@ -1161,9 +752,9 @@ export const getUserContributions = async (userId: string): Promise<SwipeItem[]>
       const itemDoc = await getDoc(itemRef);
       
       if (itemDoc.exists()) {
-        const itemData = itemDoc.data() as SwipeItem;
+        const itemData = toSwipeItem(category, itemDoc.id, itemDoc.data());
         // Ensure the item has required fields
-        if (itemData && itemData.id && itemData.name && itemData.category) {
+        if (itemData.name) {
           contributionsWithTime.push({
             item: {
               ...itemData,
@@ -1337,24 +928,16 @@ export const sendResetRequest = async (
     throw new Error('User profile not found');
   }
 
-  // Check if there's already a pending request between these users for this category
-  const resetRequestsRef = collection(db, 'resetRequests');
-  const existingQuery = query(
-    resetRequestsRef,
-    where('fromUserId', 'in', [fromUserId, toUserId]),
-    where('toUserId', 'in', [fromUserId, toUserId]),
-    where('category', '==', category),
-    where('status', '==', 'pending')
-  );
-  
-  const existingSnapshot = await getDocs(existingQuery);
-  
-  if (!existingSnapshot.empty) {
-    throw new Error('There is already a pending reset request for this category');
+  // Only one pending request per pair and category, in either direction
+  for (const id of [`${fromUserId}_${toUserId}_${category}`, `${toUserId}_${fromUserId}_${category}`]) {
+    const existing = await getDoc(doc(db, 'resetRequests', id));
+    if (existing.exists() && existing.data().status === 'pending') {
+      throw new Error('There is already a pending reset request for this category');
+    }
   }
 
   // Create the reset request
-  const resetRequestRef = doc(collection(db, 'resetRequests'));
+  const resetRequestRef = doc(db, 'resetRequests', `${fromUserId}_${toUserId}_${category}`);
   await setDoc(resetRequestRef, {
     fromUserId,
     fromUsername: fromProfile.username,
@@ -1441,58 +1024,35 @@ export const acceptResetRequest = async (requestId: string): Promise<void> => {
     acceptedAt: Timestamp.now(),
   });
 
-  // Delete all mutual matches between these two users for this category
-  const matchesRef = collection(db, 'matches');
-  const matchesSnapshot = await getDocs(matchesRef);
-  
-  let deletedCount = 0;
-  
-  for (const matchDoc of matchesSnapshot.docs) {
-    const matchData = matchDoc.data();
-    const matchCategory = matchData.category || 'hikes';
-    
-    // Check if this match involves both users and is in the specified category
-    if (
-      matchCategory === request.category &&
-      matchData.userIds &&
-      matchData.userIds.includes(request.fromUserId) &&
-      matchData.userIds.includes(request.toUserId)
-    ) {
-      await deleteDoc(doc(db, 'matches', matchDoc.id));
-      deletedCount++;
+  const me = request.toUserId;
+  const friend = request.fromUserId;
+  const likedBy = async (uid: string) => {
+    const snap = await getDocs(query(
+      collection(db, 'userSwipes', uid, 'swipes'),
+      where('category', '==', request.category),
+      where('liked', '==', true)
+    ));
+    return snap.docs.map(d => d.id);
+  };
+
+  const [mine, theirs] = await Promise.all([likedBy(me), likedBy(friend)]);
+  const mutual = mine.filter(id => theirs.includes(id));
+
+  // Remove the matches and both likes so these items come back for swiping
+  const matches = await getDocs(query(collection(db, 'matches'), where('userIds', 'array-contains', me)));
+  for (const match of matches.docs) {
+    const data = match.data();
+    if ((data.category || 'hikes') === request.category && data.userIds.includes(friend)) {
+      await deleteDoc(match.ref);
     }
   }
-
-  // Also delete swipes for the matched items between these two users
-  // This allows them to swipe again on the same items
-  const user1SwipesRef = collection(db, 'userSwipes', request.fromUserId, 'swipes');
-  const user2SwipesRef = collection(db, 'userSwipes', request.toUserId, 'swipes');
-  
-  const [user1Swipes, user2Swipes] = await Promise.all([
-    getDocs(query(user1SwipesRef, where('category', '==', request.category), where('liked', '==', true))),
-    getDocs(query(user2SwipesRef, where('category', '==', request.category), where('liked', '==', true)))
-  ]);
-
-  // Find common liked items
-  const user1LikedIds = new Set(user1Swipes.docs.map(doc => doc.id));
-  const user2LikedIds = new Set(user2Swipes.docs.map(doc => doc.id));
-  
-  const mutuallyLikedIds = [...user1LikedIds].filter(id => user2LikedIds.has(id));
-
-  // Delete swipes for mutually liked items
-  for (const itemId of mutuallyLikedIds) {
-    await Promise.all([
-      deleteDoc(doc(db, 'userSwipes', request.fromUserId, 'swipes', itemId)),
-      deleteDoc(doc(db, 'userSwipes', request.toUserId, 'swipes', itemId))
-    ]);
+  for (const itemId of mutual) {
+    await deleteDoc(doc(db, 'userSwipes', friend, 'swipes', itemId));
+    await deleteDoc(doc(db, 'userSwipes', me, 'swipes', itemId));
   }
 
-  console.log('✅ Reset request accepted!', { 
-    requestId, 
-    category: request.category, 
-    matchesDeleted: deletedCount,
-    swipesDeleted: mutuallyLikedIds.length * 2
-  });
+  // Done: removing the request also withdraws the permission it granted
+  await deleteDoc(requestRef);
 };
 
 /**

@@ -266,7 +266,7 @@ export const validateRestaurantData = (data: Partial<RestaurantData>): Validatio
 
   // Validate phone number format if provided
   if (data.phone && data.phone.trim().length > 0) {
-    const phoneRegex = /^[\d\s\+\-\(\)]+$/;
+    const phoneRegex = /^[\d\s+\-()]+$/;
     if (!phoneRegex.test(data.phone)) {
       errors.phone = 'Please enter a valid phone number';
     }

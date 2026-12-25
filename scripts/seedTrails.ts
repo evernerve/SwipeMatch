@@ -1,18 +1,4 @@
-import { initializeApp } from 'firebase/app';
-import { getFirestore, collection, doc, setDoc } from 'firebase/firestore';
-
-// Firebase config
-const firebaseConfig = {
-  apiKey: "",
-  authDomain: "hikematch42.firebaseapp.com",
-  projectId: "hikematch42",
-  storageBucket: "hikematch42.firebasestorage.app",
-  messagingSenderId: "785095913932",
-  appId: "1:785095913932:web:32f1a3bf0dbec0cbed4c2a"
-};
-
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
+import { db } from './admin';
 
 // Munich autumn hiking trails with detailed information
 const munichTrails = [
@@ -274,24 +260,22 @@ const munichTrails = [
   }
 ];
 
-async function updateTrails() {
-  console.log('Starting to update trails in Firebase...\n');
+async function seedTrails() {
+  console.log('Starting to seed trails...\n');
 
   try {
     for (const trail of munichTrails) {
-      const trailRef = doc(db, 'trails', trail.id);
-      await setDoc(trailRef, trail);
+      await db.collection('trails').doc(trail.id).set(trail);
       console.log(`✅ Added/Updated: ${trail.name}`);
     }
 
-    console.log('\n🎉 Successfully updated all trails with detailed information!');
+    console.log('\n🎉 Successfully seeded the trails!');
     console.log(`Total trails: ${munichTrails.length}`);
     
   } catch (error) {
-    console.error('❌ Error updating trails:', error);
+    console.error('❌ Error seeding trails:', error);
   }
 
-  process.exit(0);
 }
 
-updateTrails();
+export const done = seedTrails();

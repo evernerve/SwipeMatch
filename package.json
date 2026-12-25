@@ -12,7 +12,11 @@
     "seed:tv": "tsx scripts/seedTVShows.ts",
     "seed:restaurants": "tsx scripts/seedRestaurants.ts",
     "seed:all": "tsx scripts/seedAll.ts",
-    "cleanup:connections": "tsx scripts/cleanupDuplicateConnections.ts"
+    "seed:trails": "tsx scripts/seedTrails.ts",
+    "emulators": "npx -y firebase-tools@15 emulators:start --only auth,firestore --project demo-swipematch",
+    "demo": "npx -y firebase-tools@15 emulators:exec --only auth,firestore --project demo-swipematch \"tsx scripts/demo/seed.ts && VITE_USE_EMULATORS=true VITE_FIREBASE_PROJECT_ID=demo-swipematch VITE_FIREBASE_API_KEY=demo-key vite --strictPort\"",
+    "test": "vitest run src",
+    "test:rules": "npx -y firebase-tools@15 emulators:exec --only firestore --project demo-swipematch \"vitest run tests\""
   },
   "dependencies": {
     "@react-spring/web": "^9.7.5",
@@ -24,6 +28,7 @@
     "react-tinder-card": "^1.6.2"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^3.0.4",
     "@types/react": "^18.2.43",
     "@types/react-dom": "^18.2.17",
     "@typescript-eslint/eslint-plugin": "^6.14.0",
@@ -33,11 +38,13 @@
     "eslint": "^8.55.0",
     "eslint-plugin-react-hooks": "^4.6.0",
     "eslint-plugin-react-refresh": "^0.4.5",
+    "firebase-admin": "^13.10.0",
     "postcss": "^8.4.32",
     "tailwindcss": "^3.3.6",
     "tsx": "^4.20.6",
     "typescript": "^5.2.2",
     "vite": "^5.0.8",
-    "vite-plugin-pwa": "^0.17.4"
+    "vite-plugin-pwa": "^0.17.4",
+    "vitest": "^2.1.9"
   }
 }

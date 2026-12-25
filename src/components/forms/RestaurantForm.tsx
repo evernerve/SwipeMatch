@@ -26,7 +26,6 @@ export default function RestaurantForm({
   description,
   categoryData,
   fieldErrors,
-  warnings: _warnings,
   loading,
   onNameChange,
   onImageChange,

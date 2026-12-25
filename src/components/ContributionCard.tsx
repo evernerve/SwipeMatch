@@ -48,13 +48,13 @@ export default function ContributionCard({ item, onEdit, onDelete }: Contributio
   // Get rating for display
   const getRating = () => {
     try {
-      if (movieData && movieData.rating !== null && movieData.rating !== undefined && typeof movieData.rating === 'number' && !isNaN(movieData.rating)) {
+      if (movieData && movieData.rating !== null && movieData.rating !== undefined && movieData.rating > 0) {
         return `⭐ ${movieData.rating.toFixed(1)}/10`;
       }
-      if (tvData && tvData.rating !== null && tvData.rating !== undefined && typeof tvData.rating === 'number' && !isNaN(tvData.rating)) {
+      if (tvData && tvData.rating !== null && tvData.rating !== undefined && tvData.rating > 0) {
         return `⭐ ${tvData.rating.toFixed(1)}/10`;
       }
-      if (restaurantData && restaurantData.rating !== null && restaurantData.rating !== undefined && typeof restaurantData.rating === 'number' && !isNaN(restaurantData.rating)) {
+      if (restaurantData && restaurantData.rating !== null && restaurantData.rating !== undefined && restaurantData.rating > 0) {
         return `⭐ ${restaurantData.rating.toFixed(1)}/5`;
       }
       if (hikeData && hikeData.difficulty) {

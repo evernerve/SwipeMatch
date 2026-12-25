@@ -36,7 +36,7 @@ export default function AuthForm({ onAuthSuccess }: AuthFormProps) {
     const newFieldErrors = { ...fieldErrors };
 
     switch (field) {
-      case 'username':
+      case 'username': {
         const usernameValidation = isValidUsername(value);
         if (!usernameValidation.valid && value.length > 0) {
           newFieldErrors.username = usernameValidation.message || '';
@@ -44,6 +44,7 @@ export default function AuthForm({ onAuthSuccess }: AuthFormProps) {
           delete newFieldErrors.username;
         }
         break;
+      }
 
       case 'email':
         if (!isValidEmail(value) && value.length > 0) {
@@ -53,7 +54,7 @@ export default function AuthForm({ onAuthSuccess }: AuthFormProps) {
         }
         break;
 
-      case 'password':
+      case 'password': {
         const passwordValidation = isValidPassword(value);
         if (!passwordValidation.valid && value.length > 0) {
           newFieldErrors.password = passwordValidation.message || '';
@@ -61,8 +62,9 @@ export default function AuthForm({ onAuthSuccess }: AuthFormProps) {
           delete newFieldErrors.password;
         }
         break;
+      }
 
-      case 'displayName':
+      case 'displayName': {
         const displayNameValidation = isValidDisplayName(value);
         if (!displayNameValidation.valid && value.length > 0) {
           newFieldErrors.displayName = displayNameValidation.message || '';
@@ -70,6 +72,7 @@ export default function AuthForm({ onAuthSuccess }: AuthFormProps) {
           delete newFieldErrors.displayName;
         }
         break;
+      }
     }
 
     setFieldErrors(newFieldErrors);

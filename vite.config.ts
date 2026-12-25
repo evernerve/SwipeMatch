@@ -8,11 +8,11 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
+      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'HikeMatch',
-        short_name: 'HikeMatch',
-        description: 'Find hiking trails with friends through swiping',
+        name: 'SwipeMatch',
+        short_name: 'SwipeMatch',
+        description: 'Swipe on hikes, films, series and restaurants, and match with friends',
         theme_color: '#10b981',
         background_color: '#ffffff',
         display: 'standalone',
@@ -31,4 +31,11 @@ export default defineConfig({
       }
     })
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: { firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore'] },
+      },
+    },
+  },
 })

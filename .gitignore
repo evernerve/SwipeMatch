@@ -38,3 +38,7 @@ ui-debug.log
 
 # Local git backups
 .git.backup/
+
+# Capture scratch files and emulator logs
+.capture/
+*-debug.log
