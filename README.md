@@ -1,8 +1,8 @@
-# HikeMatch · SwipeMatch
+# SwipeMatch
 
 **Swipe on hikes, films, series and restaurants. When a friend likes the same one, it's a match.**
 
-It began as a way to agree on a hike (HikeMatch) and grew into four categories under the app name SwipeMatch. It is an installable web app built with React, TypeScript and Firebase.
+It began as a way to agree on a hike and grew into four categories. It is an installable web app built with React, TypeScript and Firebase.
 
 ![Four screens: a trail card, its details, a friend's match list and a film card](docs/media/hero.png)
 

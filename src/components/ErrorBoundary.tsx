@@ -116,13 +116,7 @@ export default class ErrorBoundary extends Component<Props, State> {
 
             {/* Support Message */}
             <p className="text-center text-sm text-gray-500 mt-6">
-              If this problem persists, please{' '}
-              <a 
-                href="mailto:support@hikematch.app" 
-                className="text-primary-600 hover:underline"
-              >
-                contact support
-              </a>
+              If this problem persists, please try again later.
             </p>
           </div>
         </div>
