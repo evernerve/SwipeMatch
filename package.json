@@ -15,10 +15,13 @@
     "seed:trails": "tsx scripts/seedTrails.ts",
     "emulators": "npx -y firebase-tools@15 emulators:start --only auth,firestore --project demo-swipematch",
     "demo": "npx -y firebase-tools@15 emulators:exec --only auth,firestore --project demo-swipematch \"tsx scripts/demo/seed.ts && VITE_USE_EMULATORS=true VITE_FIREBASE_PROJECT_ID=demo-swipematch VITE_FIREBASE_API_KEY=demo-key vite --strictPort\"",
+    "android:sync": "tsc && vite build --mode android && cap sync android",
     "test": "vitest run src",
     "test:rules": "npx -y firebase-tools@15 emulators:exec --only firestore --project demo-swipematch \"vitest run tests\""
   },
   "dependencies": {
+    "@capacitor/android": "^8.7.2",
+    "@capacitor/core": "^8.7.2",
     "@fontsource-variable/inter": "^6.0.0",
     "@react-spring/web": "^9.7.5",
     "dotenv": "^17.2.3",
@@ -29,6 +32,7 @@
     "react-router-dom": "^6.20.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.7.2",
     "@firebase/rules-unit-testing": "^3.0.4",
     "@types/react": "^18.2.43",
     "@types/react-dom": "^18.2.17",

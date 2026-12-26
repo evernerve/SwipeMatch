@@ -1,0 +1,57 @@
+name: Android app
+
+# Run it by hand from the Actions tab. It publishes an APK as a GitHub release.
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Read the Firebase settings and the signing key
+        env:
+          FIREBASE_ENV: ${{ secrets.FIREBASE_ENV }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          for name in FIREBASE_ENV ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD; do
+            [ -n "${!name}" ] || { echo "::error::The repository secret $name is missing"; exit 1; }
+          done
+          printf '%s\n' "$FIREBASE_ENV" > .env
+          grep -q '^VITE_FIREBASE_API_KEY=.' .env || { echo "::error::FIREBASE_ENV has no VITE_FIREBASE_API_KEY"; exit 1; }
+          base64 -d <<< "$ANDROID_KEYSTORE_BASE64" > "$RUNNER_TEMP/release.p12"
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run android:sync
+
+      - name: Build the APK
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE: ${{ runner.temp }}/release.p12
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          VERSION_CODE: ${{ github.run_number }}
+        run: ./gradlew --no-daemon assembleRelease
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          cp android/app/build/outputs/apk/release/app-release.apk SwipeMatch.apk
+          gh release create "android-$version-${{ github.run_number }}" SwipeMatch.apk --target "$GITHUB_SHA" \
+            --title "SwipeMatch $version for Android" \
+            --notes "Download SwipeMatch.apk on an Android phone (8.0 or newer) and open it. Android asks once whether you allow apps from this source."

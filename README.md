@@ -34,7 +34,7 @@ The screens are real, captured from the app running on local Firebase emulators.
 - **Friends only.** You connect by username, and your swipes and matches stay between friends
 - **Add your own**, through a form or by pasting an AI assistant's answer to a ready-made prompt (no AI API or key involved)
 - **Start a category over** with a friend, once you both agree
-- **Install it** like an app from the browser
+- **Install it** from the browser, or build it as an Android app
 
 ## How it works
 
@@ -68,6 +68,22 @@ Open <http://localhost:5173> and log in as `alex` or `sam` with password `demo-p
    Keep that key file outside the repository.
 5. `npm run dev`, or `npm run build` and host `dist/`.
 
+## Android app
+
+The same code runs as an Android app through [Capacitor](https://capacitorjs.com). It needs Android 8.0 or newer.
+
+**Release build on GitHub:** add three repository secrets, then run the *Android app* workflow. It publishes a signed `SwipeMatch.apk` as a release.
+
+| Secret | Content |
+|---|---|
+| `FIREBASE_ENV` | The whole content of your `.env` file |
+| `ANDROID_KEYSTORE_BASE64` | A PKCS12 signing key with the alias `swipematch`, base64 encoded |
+| `ANDROID_KEYSTORE_PASSWORD` | Its password |
+
+Keep the signing key safe: Android only accepts an update that is signed with the same key.
+
+**Local build** (Node.js 22, Java 21 and the Android SDK): `npm run android:sync`, then `./gradlew assembleDebug` in `android/`.
+
 ## Development
 
 | Command | What it does |
@@ -76,6 +92,7 @@ Open <http://localhost:5173> and log in as `alex` or `sam` with password `demo-p
 | `npm run test:rules` | Security-rule tests on the Firestore emulator |
 | `npm run lint` | ESLint |
 | `npm run build` | Type-check and production build |
+| `npm run android:sync` | Build the web app and copy it into the Android project |
 | `docs/diagrams/render.sh` | Redraw the diagrams |
 
 ### Making the film and pictures
