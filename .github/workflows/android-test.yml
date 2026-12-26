@@ -69,9 +69,3 @@ jobs:
         with:
           name: android-${{ matrix.api }}
           path: android-shots
-
-      - name: Print small screenshots (temporary)
-        if: always()
-        run: |
-          npm i --no-save sharp >/dev/null
-          node -e "const s=require('sharp'),f=require('fs');(async()=>{for(const n of f.readdirSync('android-shots')){const b=await s('android-shots/'+n).resize({width:720}).webp({quality:82}).toBuffer();console.log('SHOT '+n+' '+b.toString('base64').match(/.{1,4000}/g).join('\nSHOT '+n+' '))}})()"

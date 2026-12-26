@@ -58,7 +58,7 @@ await step('logs in', async () => {
   await page.fill('input[autocomplete=username]', 'alex');
   await page.fill('input[type=password]', 'demo-password');
   await page.click('form button[type=submit]');
-  await page.waitForSelector('main h2');
+  await page.waitForSelector('button[title=Like]:enabled');
   await page.waitForFunction(() => [...document.images].every((i) => i.complete));
   await wait(4000);
   await shot('deck');
@@ -115,6 +115,22 @@ await step('stays logged in after a restart', async () => {
   await sh(`am start -W -n ${pkg}/.MainActivity`);
   page = await (await device.webView({ pkg }, { timeout: 60000 })).page();
   await page.waitForSelector('nav a[href="/matches"]:visible', { timeout: 20000 });
+});
+
+await step('the copy button works', async () => {
+  await tab('/');
+  await page.click('button[title="Add your own"]');
+  await button('AI helper').click();
+  const errors = [];
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await button('Copy Prompt').click();
+  await wait(1000);
+  check(!errors.some((e) => e.startsWith('Failed to copy')), errors.join());
+});
+
+await step('web links open in the browser', async () => {
+  await page.evaluate(() => void window.open('https://example.com', '_blank', 'noopener,noreferrer'));
+  await until(async () => !(await inFront()).includes(pkg), 'the app is still in front');
 });
 
 await step('nothing crashed', async () => {

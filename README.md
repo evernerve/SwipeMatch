@@ -84,6 +84,8 @@ Keep the signing key safe: Android only accepts an update that is signed with th
 
 **Local build** (Node.js 22, Java 21 and the Android SDK): `npm run android:sync`, then `./gradlew assembleDebug` in `android/`.
 
+The *Android test* workflow logs in, swipes and matches on Android 13 and 16 emulators with demo data.
+
 ## Development
 
 | Command | What it does |
