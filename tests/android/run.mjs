@@ -59,7 +59,8 @@ await step('logs in', async () => {
   await page.fill('input[type=password]', 'demo-password');
   await page.click('form button[type=submit]');
   await page.waitForSelector('main h2');
-  await wait(1500);
+  await page.waitForFunction(() => [...document.images].every((i) => i.complete));
+  await wait(4000);
   await shot('deck');
 });
 
@@ -74,7 +75,7 @@ await step('a finger swipe moves to the next card', async () => {
 await step('liking the same hikes as a friend makes a match', async () => {
   for (let i = 0; i < 5 && !(await page.locator('[role=dialog]').count()); i++) {
     await button('Like').click();
-    await wait(1500);
+    await page.waitForSelector('[role=dialog]', { timeout: 6000 }).catch(() => {});
   }
   check(await page.locator('[role=dialog]').count(), 'no match appeared');
   await wait(4000);
@@ -83,7 +84,7 @@ await step('liking the same hikes as a friend makes a match', async () => {
   check(width === 411 || width === 412, `the match screen is ${width}px wide`);
   while (await page.locator('[role=dialog]').count()) {
     await button('Keep swiping').click();
-    await wait(1000);
+    await wait(3000);
   }
 });
 
