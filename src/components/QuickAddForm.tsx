@@ -50,7 +50,13 @@ export function QuickAddForm({ category, onSubmit, onCancel, loading }: QuickAdd
       await navigator.clipboard.writeText(prompt);
       // TODO: Show toast notification
     } catch (error) {
-      console.error('Failed to copy:', error);
+      // Older Android web views refuse the clipboard API but still allow this
+      const field = document.createElement('textarea');
+      field.value = prompt;
+      document.body.append(field);
+      field.select();
+      if (!document.execCommand('copy')) console.error('Failed to copy:', error);
+      field.remove();
     }
   };
 
