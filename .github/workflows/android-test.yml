@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
   push:
     paths:
+      - src/**
       - android/**
       - capacitor.config.json
       - tests/android/**

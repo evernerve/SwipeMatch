@@ -56,7 +56,7 @@ export default function Home() {
   const canSwipe = currentIndex >= 0;
 
   return (
-    <main className="flex flex-1 flex-col">
+    <main className="flex flex-1 flex-col overflow-x-clip">
       <CategorySelector />
 
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pt-2.5 sm:pt-6">

@@ -35,10 +35,11 @@ const until = async (ready, message) => {
 };
 const button = (name) => page.getByRole('button', { name, exact: true });
 const tab = (path) => page.locator(`nav a[href="${path}"]:visible`).first().click();
-const card = () => page.locator('main h2').last().textContent();
+// The title of the card a finger would touch
+const card = () => page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('.origin-bottom')?.querySelector('h2')?.textContent);
 const inFront = async () => (await sh('dumpsys activity activities')).match(/ResumedActivity.*/)?.[0] ?? '';
 
-console.log('Android', await sh('getprop ro.build.version.release'), '|', await sh('dumpsys webviewupdate | grep "Current WebView"'));
+console.log('Android', await sh('getprop ro.build.version.release'), '|', await sh('dumpsys webviewupdate | grep "Current WebView package"'));
 
 await step('opens on the login page', async () => {
   // The emulator draws in software, so fewer pixels keep the animations moving.
@@ -51,12 +52,6 @@ await step('opens on the login page', async () => {
   await page.waitForSelector('input[autocomplete=username]');
   await wait(1500);
   await shot('login');
-});
-
-await step('keeps the page clear of the status bar', async () => {
-  const top = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--safe-top'));
-  const box = await page.evaluate(() => ({ inner: innerHeight, screen: screen.height }));
-  console.log('     safe top', top, 'page height', box.inner, 'screen', box.screen);
 });
 
 await step('logs in', async () => {
@@ -84,16 +79,8 @@ await step('liking the same hikes as a friend makes a match', async () => {
   check(await page.locator('[role=dialog]').count(), 'no match appeared');
   await wait(4000);
   await shot('match');
-  console.log('DIAG', JSON.stringify(await page.evaluate(async () => {
-    const r = (e) => { const b = e?.getBoundingClientRect(); return b && [b.x, b.y, b.width, b.height].map(Math.round); };
-    const d = document.querySelector('[role=dialog]');
-    let frames = 0; const end = performance.now() + 2000;
-    while (performance.now() < end) { await new Promise(requestAnimationFrame); frames++; }
-    return { fps: frames / 2, dialog: r(d), h2: r(d?.querySelector('h2')), buttons: [...(d?.querySelectorAll('button') ?? [])].map(r), nav: r(document.querySelector('nav')),
-      win: [innerWidth, innerHeight, scrollX, scrollY], vv: [visualViewport.scale, visualViewport.offsetLeft, visualViewport.offsetTop, visualViewport.width, visualViewport.height],
-      doc: [document.documentElement.scrollWidth, document.documentElement.scrollHeight, document.body.scrollLeft], gpu: (() => { const g = document.createElement('canvas').getContext('webgl'); const x = g?.getExtension('WEBGL_debug_renderer_info'); return x && g.getParameter(x.UNMASKED_RENDERER_WEBGL); })() };
-  })));
-  await page.screenshot({ path: `android-shots/${++shots}-match-page.png` }).catch((e) => console.log('no page shot', e.message.slice(0, 80)));
+  const width = await page.evaluate(() => document.querySelector('[role=dialog]').offsetWidth);
+  check(width === 411 || width === 412, `the match screen is ${width}px wide`);
   while (await page.locator('[role=dialog]').count()) {
     await button('Keep swiping').click();
     await wait(1000);
