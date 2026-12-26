@@ -2,16 +2,24 @@
 
 The app is a single-page React client. There is no custom server: Firebase Authentication handles accounts and Firestore stores everything, so the security rules are the backend's only line of defence.
 
-```mermaid
-flowchart LR
-  UI["React pages<br/>Discover · Swipes · Friends · Matches · Mine"] --> H["firestoreHelpers.ts"]
-  H --> A[("Firebase Auth")]
-  H --> F[("Firestore")]
-  R["firestore.rules"] -. guards .-> F
-  S["seed scripts (Admin SDK)"] --> F
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="media/diagrams/architecture-dark.webp">
+  <img src="media/diagrams/architecture-light.webp" alt="The React app, Firebase Auth, Firestore and its security rules">
+</picture>
+
+## Screens
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="media/diagrams/screens-dark.webp">
+  <img src="media/diagrams/screens-light.webp" alt="How the screens connect">
+</picture>
 
 ## Data
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="media/diagrams/access-dark.webp">
+  <img src="media/diagrams/access-light.webp" alt="Who can read each collection under the security rules">
+</picture>
 
 | Collection | Document ID | Who can read it |
 |---|---|---|
@@ -29,17 +37,10 @@ The IDs are predictable on purpose: rules can only look documents up by path, so
 
 ## Matching
 
-```mermaid
-sequenceDiagram
-  participant A as Alex
-  participant DB as Firestore
-  participant S as Sam
-  S->>DB: like "Mirror Lake Loop"
-  A->>DB: like "Mirror Lake Loop"
-  A->>DB: for each friend, did they like it?
-  A->>DB: create match (rules re-check both likes)
-  DB-->>S: listener delivers the new match
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="media/diagrams/matching-dark.webp">
+  <img src="media/diagrams/matching-light.webp" alt="From two likes to one match, step by step">
+</picture>
 
 Accepting a friend request runs the same check over earlier likes.
 

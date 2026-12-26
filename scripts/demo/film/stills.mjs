@@ -4,7 +4,7 @@ import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { serve } from './server.mjs';
 
-const OUT = process.argv[2] || 'docs/media';
+const OUT = process.argv[2] || '.film/stills';
 const only = process.argv[3]?.split(',');
 const jobs = [
   ['hero', 'hero-light', 2000, 900, 'light'],

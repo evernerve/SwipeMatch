@@ -1,30 +1,51 @@
-# SwipeMatch
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/hero-dark.webp">
+    <img src="docs/media/hero-light.webp" alt="SwipeMatch. Stop asking. Start swiping. Three phones show a match list, the match moment and a film card.">
+  </picture>
+</p>
 
-**Swipe on hikes, films, series and restaurants. When a friend likes the same one, it's a match.**
+<p align="center">
+  <a href="docs/media/film.mp4"><b>Watch the film</b></a> ·
+  <a href="#try-it-locally">Try it locally</a> ·
+  <a href="docs/ARCHITECTURE.md">How it works</a>
+</p>
 
-It began as a way to agree on a hike and grew into four categories. It is an installable web app built with React, TypeScript and Firebase.
+## Why
 
-![Four screens: a trail card, its details, a friend's match list and a film card](docs/media/hero.png)
+"Where should we go on Saturday?" "I'm easy, you pick." SwipeMatch ends that conversation. You and your friends swipe on the same hikes, movies, series and restaurants, and only what you both like comes back, as a match.
 
-## See it work
+## Demo
 
-Alex swipes on the left. Sam's match list on the right updates by itself.
+<a href="docs/media/film.mp4"><img src="docs/media/loop.webp" width="100%" alt="A card leaves the phone to the right, four kinds of plans pass by, and two phones show the same match"></a>
 
-![Two phones side by side: swipes on one create matches on the other](docs/media/demo.gif)
+**[Watch the 32-second film](docs/media/film.mp4)** (1080p, 60 fps, no sound)
 
-[Watch as video (MP4)](docs/media/demo.mp4). The recording is the real app running on local Firebase emulators with invented people and places and code-drawn artwork, played at 1.5× speed.
+<img src="docs/media/store/1.webp" width="32%" alt="Stop asking. Start swiping."> <img src="docs/media/store/2.webp" width="32%" alt="You both like it? It’s a match."> <img src="docs/media/store/3.webp" width="32%" alt="Not just hikes. Movies, too.">
+<img src="docs/media/store/4.webp" width="32%" alt="Curious? Turn it over."> <img src="docs/media/store/5.webp" width="32%" alt="Every yes in one place."> <img src="docs/media/store/6.webp" width="32%" alt="Hikes. Movies. Series. Dinner. Together.">
 
-## Features
+The screens are real, captured from the app running on local Firebase emulators. The motion around them is animated for the film. People, places and titles are invented ([photo credits](scripts/demo/photos/CREDITS.md)).
 
-- **Swipe cards** for four categories, by drag or button, with a flip side for details
-- **Friends** through username requests; matches, swipes and shared items stay between friends
-- **Live matches** through Firestore listeners, including likes made before you became friends
-- **Your own items**, added through a form or by pasting an AI assistant's answer to a ready-made prompt (no AI API or key involved)
-- **Reset a category** with a friend, only after both agree
-- **Installable** as a progressive web app
+## What it does
 
-![The four categories](docs/media/categories.png)
-![Login, friends, matches and swipe history](docs/media/social.png)
+- **Swipe** by drag or button, and turn a card over for the details
+- **Match live.** When a friend likes the same thing, both phones say so, including for likes made before you became friends
+- **Four kinds of plans**: hikes, movies, series and restaurants
+- **Friends only.** You connect by username, and your swipes and matches stay between friends
+- **Add your own**, through a form or by pasting an AI assistant's answer to a ready-made prompt (no AI API or key involved)
+- **Start a category over** with a friend, once you both agree
+- **Install it** like an app from the browser
+
+## How it works
+
+There is no server of its own. The React app talks to Firebase, and the security rules decide what each person may read and write.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/diagrams/architecture-dark.webp">
+  <img src="docs/media/diagrams/architecture-light.webp" alt="Architecture: the React app, Firebase Auth, Firestore and its security rules">
+</picture>
+
+The path from a swipe to a match, who can read what, and the screen flow are drawn in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Try it locally
 
@@ -55,9 +76,18 @@ Open <http://localhost:5173> and log in as `alex` or `sam` with password `demo-p
 | `npm run test:rules` | Security-rule tests on the Firestore emulator |
 | `npm run lint` | ESLint |
 | `npm run build` | Type-check and production build |
-| `node scripts/demo/capture.mjs` | Re-record the media above (needs a fresh `npm run demo`, Playwright and ffmpeg) |
+| `docs/diagrams/render.sh` | Redraw the diagrams |
 
-How the data, matching and security rules fit together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+### Making the film and pictures
+
+This needs Playwright and ffmpeg, and a freshly started `npm run demo`.
+
+```bash
+node scripts/demo/film/record.mjs                   # film the app screens
+node scripts/demo/film/render.mjs .film/film.mp4    # compose the film, 60 fps
+node scripts/demo/film/stills.mjs                   # hero, store and preview pictures
+scripts/demo/film/publish.sh .film/film.mp4         # write docs/media
+```
 
 ## Limitations
 
@@ -69,4 +99,4 @@ How the data, matching and security rules fit together: [docs/ARCHITECTURE.md](d
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The demo photos are CC BY 2.0, credited in [scripts/demo/photos/CREDITS.md](scripts/demo/photos/CREDITS.md).

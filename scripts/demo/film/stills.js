@@ -1,5 +1,5 @@
 // The pictures: README hero, App Store panels and social preview. stills.mjs renders them.
-import { el, mark, Phone, photo, ready } from './kit.js';
+import { ambient, el, mark, Phone, photo, ready } from './kit.js';
 
 const stage = document.getElementById('stage');
 const { view, theme } = Object.fromEntries(new URLSearchParams(location.search));
@@ -42,43 +42,48 @@ const views = {
     phone(root, 'discover.png', 0, { x: 420, y: 190, scale: 0.36, ry: -14, rz: 6 });
     phone(root, 'match.png', 1, { x: 200, y: 250, scale: 0.36, ry: 12, rz: -6 });
   },
-  // 1290 x 2796 each
-  'store-1'() {
-    const root = el(stage, 'div', 'layer store', '', 'background:radial-gradient(1300px 1500px at 50% 60%, #FBE9E4, #F1BFB4)');
-    title(root, ['Stop asking.', 'Start swiping.'], 'top:200px');
-    phone(root, 'swipe/0068.jpg', 0, { y: 510, scale: 1.13 });
+  // 1290 x 2796 each: one idea, one screen, in the light of its photo
+  async 'store-1'() {
+    const root = await panel('rose', ['Stop asking.', 'Start swiping.'], 'Right if you’d go. Left if you wouldn’t.');
+    const node = phone(root, 'swipe/0110.jpg', 0, { x: -60, y: 560, scale: 1.1 });
+    node.throwCard('swipe', 77 / 60, { rest: 29, release: 74, side: 1 });
   },
-  'store-2'() {
-    const root = el(stage, 'div', 'layer store', '', 'color:#fff;background:radial-gradient(1200px 1300px at 50% 55%, #6b3340, #101814)');
-    title(root, ['You both like it?', 'It’s a match.'], 'top:200px');
-    phone(root, 'match.png', 1, { y: 510, scale: 1.13 });
+  async 'store-2'() {
+    const root = await panel('tide', ['You both like it?', 'It’s a match.'], 'You both find out at the same moment.');
+    phone(root, 'match.png', 1, { y: 560, scale: 1.1 });
   },
-  'store-3'() {
-    const root = el(stage, 'div', 'layer store', '', 'color:#fff;background:#E8502E');
-    title(root, ['Not just hikes.', 'Movies, too.'], 'top:200px');
+  async 'store-3'() {
+    const root = await panel('orbit', ['Not just hikes.', 'Movies, too.'], 'And series. And where to eat.');
     card(root, 'watch', -470, 60, -9, 18, 1.25);
     card(root, 'summer', 480, 40, 8, -18, 1.25);
     card(root, 'paper', -500, 900, 7, 18, 1.25);
     card(root, 'violet', 500, 880, -7, -18, 1.25);
-    phone(root, 'movies.png', 0, { y: 480, scale: 0.9 });
+    phone(root, 'movies.png', 0, { y: 520, scale: 0.9 });
   },
-  'store-4'() {
-    const root = el(stage, 'div', 'layer store', '', 'background:radial-gradient(1300px 1500px at 50% 60%, #E3F0FB, #9FC7EC)');
-    title(root, ['Curious?', 'Turn it over.'], 'top:200px');
-    phone(root, 'swipe/0225.jpg', 0, { x: 0, y: 540, scale: 1.1, ry: -16, rz: 5 });
+  async 'store-4'() {
+    const root = await panel('lake', ['Curious?', 'Turn it over.'], 'The details are on the back of every card.');
+    phone(root, 'swipe/0225.jpg', 0, { x: 0, y: 580, scale: 1.08, ry: -16, rz: 5 });
   },
-  'store-5'() {
-    const root = el(stage, 'div', 'layer store', '', 'background:radial-gradient(1300px 1500px at 50% 60%, #EFF7DC, #B5D683)');
-    title(root, ['Every yes', 'in one place.'], 'top:200px');
-    phone(root, 'matches.png', 0, { x: 0, y: 540, scale: 1.1, ry: 16, rz: -5 });
+  async 'store-5'() {
+    const root = await panel('glen', ['Every yes', 'in one place.'], 'A list you can actually plan from.');
+    phone(root, 'matches.png', 0, { x: 0, y: 580, scale: 1.08, ry: 16, rz: -5 });
   },
-  'store-6'() {
-    const root = el(stage, 'div', 'layer store', '', 'color:#fff;background:radial-gradient(1200px 1500px at 50% 60%, #29CC80, #0E9A58)');
-    title(root, ['Only with', 'your people.'], 'top:200px');
-    phone(root, 'friends.png', 0, { y: 510, scale: 1.13 });
+  async 'store-6'() {
+    const root = el(stage, 'div', 'layer store', '', 'color:#fff;background:#0A0E0C');
+    el(root, 'div', '', mark.replace('width="300"', 'width="380"'), 'position:absolute;left:96px;top:330px');
+    title(root, ['Hikes.', 'Movies.', 'Series.', 'Dinner.', '<span style="color:var(--leaf)">Together.</span>'], 'top:910px;font-size:226px');
+    el(root, 'div', 'soft', 'Free and open source.', 'left:108px;top:2260px;font-size:58px;color:#B9C0BA');
   },
 };
-views[view]();
+async function panel(name, lines, support) {
+  const root = el(stage, 'div', 'layer store', '', 'color:#fff;background:#0A0E0C');
+  await ambient(root, name, { strength: 0.92, edge: 0.4, place: '50% 40%', size: [270, 585], blur: 15 });
+  el(root, 'div', 'layer', '', 'background:linear-gradient(rgb(8 12 10 / .38), transparent 36%)');
+  title(root, lines, 'top:190px');
+  el(root, 'div', 'soft', support, 'left:108px;top:558px;font-size:54px;color:#ffffffd0');
+  return root;
+}
+await views[view]();
 await document.fonts.load('700 100px "Inter Variable"');
 await ready();
 window.ready = true;

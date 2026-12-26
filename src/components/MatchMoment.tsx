@@ -19,7 +19,8 @@ export default function MatchMoment() {
     if (!auth.currentUser) return;
     return subscribeToMatches(auth.currentUser.uid, (matches) => {
       const known = seen.current;
-      seen.current = new Set(matches.map(keyOf));
+      // Keep what was seen before: a slower, older answer may arrive after a newer one
+      seen.current = new Set([...(known ?? []), ...matches.map(keyOf)]);
       if (!known) return; // the first answer lists matches from earlier visits
       const fresh = matches.filter((match) => match.item && !known.has(keyOf(match)));
       if (fresh.length) setQueue((waiting) => [...waiting, ...fresh]);

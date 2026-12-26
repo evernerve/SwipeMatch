@@ -50,7 +50,10 @@ export class Camera {
       }), css);
     }
     await page.goto(url);
-    return new Camera(page, await context.newCDPSession(page), fps);
+    const camera = new Camera(page, await context.newCDPSession(page), fps);
+    // Asked once: after the first picture the page reports 1.
+    camera.scale = await page.evaluate(() => devicePixelRatio);
+    return camera;
   }
 
   /** Move time on without taking pictures. */
@@ -73,10 +76,9 @@ export class Camera {
   async picture(format = 'jpeg', y = null) {
     const { width, height } = this.page.viewportSize();
     const top = y ?? (await this.page.evaluate(() => scrollY));
-    const scale = await this.page.evaluate(() => devicePixelRatio);
     const quality = format === 'jpeg' ? { quality: 93 } : {};
     // Without `clip` the picture comes back at one pixel per CSS pixel, whatever the device scale is.
-    const { data } = await this.cdp.send('Page.captureScreenshot', { format, ...quality, optimizeForSpeed: format === 'jpeg', clip: { x: 0, y: top, width, height, scale } });
+    const { data } = await this.cdp.send('Page.captureScreenshot', { format, ...quality, optimizeForSpeed: format === 'jpeg', clip: { x: 0, y: top, width, height, scale: this.scale } });
     return Buffer.from(data, 'base64');
   }
 

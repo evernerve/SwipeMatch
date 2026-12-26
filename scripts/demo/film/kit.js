@@ -44,6 +44,21 @@ export const setImage = (img, src) => {
   decoding.push(img.decode());
 };
 
+/** A photo as light: blurred until only its colours are left, dark towards the edges. */
+export const ambient = async (parent, name, { strength = 0.75, place = '50% 45%', edge = 1, size: [w, h] = [480, 270], blur = 34 } = {}) => {
+  const image = new Image();
+  image.src = `${PHOTOS}/${name}.jpg`;
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  [canvas.width, canvas.height] = [w, h];
+  const pen = canvas.getContext('2d');
+  pen.filter = `blur(${blur}px) saturate(1.5)`;
+  // Drawn larger than the canvas, so that the blur does not fade out at the edges.
+  const zoom = Math.max((w + blur * 5) / image.width, (h + blur * 5) / image.height);
+  pen.drawImage(image, (w - image.width * zoom) / 2, (h - image.height * zoom) / 2, image.width * zoom, image.height * zoom);
+  return el(parent, 'div', 'layer', '', `background:radial-gradient(80% 105% at ${place}, rgb(8 12 10 / ${1 - strength}), rgb(8 12 10 / ${edge})), url(${canvas.toDataURL()}) center / cover`);
+};
+
 const takes = {};
 for (const name of ['swipe', 'categories', 'match-alex', 'match-sam', 'matches', 'friends']) {
   takes[name] = await fetch(`${TAKES}/${name}/take.json`).then((r) => r.json());
@@ -78,6 +93,51 @@ export class Phone {
     if (where) this.dot.style.transform = `translate(${where[0] * 2}px, ${where[1] * 2}px) scale(${mix(1.5, 1, strength)})`;
     const colour = light > 0.5 ? '#fff' : '#101814';
     this.status.style.color = this.home.style.color = colour;
+  }
+  /**
+   * Let a swiped card leave the screen instead of ending at its edge. The card is cut out of the take
+   * just before it moves, then follows the finger and the throw with the numbers of SwipeCard.tsx.
+   */
+  throwCard(name, seconds, { rest, release, side }) {
+    this.flights ??= {};
+    const key = `${name}${rest}`;
+    const flight = (this.flights[key] ??= this.cutOut(name, rest, release, side));
+    const frame = seconds * FPS;
+    const k = Math.round(frame) - rest;
+    if (!show(flight.node, k >= 0 && k < flight.path.length)) return;
+    const [x, y] = flight.path[k];
+    if (k > release - rest) this.dot.style.opacity = 0;
+    // Past the edge of the screen it keeps its speed and comes a little closer.
+    const extra = Math.max(Math.abs(x) - 300, 0);
+    const far = side * extra * 1.9;
+    flight.node.style.transform = `translate(${(x + far) * 2}px, ${y * 2}px) rotate(${x / 22}deg) scale(${1 + Math.min(extra, 150) * 0.0008})`;
+    flight.node.style.boxShadow = `0 60px 100px -30px rgb(0 0 0 / ${clamp(Math.abs(x) / 150) * 0.6})`;
+    flight.label.style.opacity = clamp((Math.abs(x) - 16) / 60);
+  }
+  cutOut(name, rest, release, side) {
+    const take = takes[name];
+    const node = el(this.node, 'div', 'flying');
+    setImage(el(node, 'img'), `${TAKES}/${name}/${String(rest).padStart(4, '0')}.jpg`);
+    const label = el(node, 'b', '', side > 0 ? 'Like' : 'Pass', side > 0 ? 'left:40px;background:var(--leaf);transform:rotate(-12deg)' : 'right:40px;background:var(--ink);transform:rotate(12deg)');
+    const path = [];
+    const start = take.touches[release] && take.touches[rest + 1];
+    let [x, y] = [0, 0];
+    for (let f = rest; f <= release; f++) {
+      if (start && take.touches[f]) [x, y] = [take.touches[f][0] - start[0], (take.touches[f][1] - start[1]) * 0.4];
+      path.push([x, y]);
+    }
+    const goal = [side * (393 / 2 + 420), y + 40];
+    const speed = [side * 1.6, side * 1.6];
+    for (let f = 0; f < 60; f++) {
+      for (let ms = 0; ms < 1000 / FPS; ms++) {
+        [x, y] = [x, y].map((value, i) => {
+          speed[i] += -120e-6 * (value - goal[i]) - 26e-3 * speed[i];
+          return value + speed[i];
+        });
+      }
+      path.push([x, y]);
+    }
+    return { node, label, path };
   }
   /** Show one saved picture from the takes folder. */
   picture(path, light = 0) {
