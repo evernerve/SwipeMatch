@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Heart, Layers, LogOut, LucideIcon, SquarePen, SquareStack, Users } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
+import { Heart, Layers, LogOut, LucideIcon, SquarePen, SquareStack, Users, Wifi } from 'lucide-react';
 import { logOut, getUserProfile } from '../lib/firestoreHelpers';
 import { auth } from '../lib/firebase';
 import Avatar from './Avatar';
@@ -74,6 +75,11 @@ export default function Navbar() {
                 <div className="fixed inset-0" onClick={() => setMenuOpen(false)} />
                 <div className="animate-fadeIn absolute right-0 top-11 w-52 origin-top-right rounded-3xl bg-white p-2 shadow-lift">
                   <p className="truncate px-3 py-2 text-[15px] font-semibold">{displayName}</p>
+                  {Capacitor.isNativePlatform() && (
+                    <a href="#wifi" className="flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-[15px] text-gray-700 hover:bg-gray-100">
+                      <Wifi size={17} /> Swipe over Wi-Fi
+                    </a>
+                  )}
                   <button
                     onClick={handleLogout}
                     className="flex w-full items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left text-[15px] text-gray-700 hover:bg-gray-100"

@@ -1,7 +1,8 @@
 // Drives the debug app on a connected Android emulator, against the demo data.
 // Run by .github/workflows/android-test.yml.
 import { mkdirSync } from 'node:fs';
-import { _android } from 'playwright';
+import { execSync } from 'node:child_process';
+import { _android, chromium } from 'playwright';
 
 const pkg = 'io.github.evernerve.swipematch';
 const [device] = await _android.devices();
@@ -52,6 +53,41 @@ await step('opens on the login page', async () => {
   await page.waitForSelector('input[autocomplete=username]');
   await wait(1500);
   await shot('login');
+});
+
+await step('hosts a Wi-Fi room that a browser joins and matches in', async () => {
+  await page.click('a[href="#wifi"]');
+  await page.fill('#wifi-name', 'Alex');
+  await button('Start a room').click();
+  await page.waitForSelector('text=Scan to join');
+  await wait(1500);
+  await shot('wifi-room');
+  const code = (await page.locator('[role=dialog] .tracking-widest').textContent()).trim();
+  await button('Start swiping').click();
+
+  // The runner reaches the emulator through a forwarded port instead of a real Wi-Fi
+  execSync('adb forward tcp:8787 tcp:8787');
+  const browser = await chromium.launch({ channel: 'chrome' });
+  const guest = await browser.newPage({ viewport: { width: 412, height: 842 } });
+  await guest.route(/^https:/, (route) => route.abort()); // no internet
+  await guest.goto(`http://127.0.0.1:8787/#${code}`);
+  await guest.fill('#wifi-name', 'Sam');
+  await guest.getByRole('button', { name: 'Join', exact: true }).click();
+  await guest.click('button[title=Like]');
+  await page.waitForSelector('[aria-label="People in this room"] .bg-coral-500');
+  await button('Like').click();
+  await Promise.all([page, guest].map((phone) => phone.waitForSelector("text=It's a match")));
+  await wait(3000);
+  await shot('wifi-match');
+  await button('See your matches').click();
+  await page.waitForSelector('article');
+  await shot('wifi-matches');
+
+  await page.click('[aria-label="People in this room"]');
+  await button('End the room').click();
+  await page.waitForSelector('input[autocomplete=username]');
+  await guest.waitForSelector('text=Lost the room', { timeout: 30000 });
+  await browser.close();
 });
 
 await step('logs in', async () => {

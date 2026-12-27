@@ -1,5 +1,6 @@
 import { useState, FormEvent } from 'react';
-import { CircleAlert } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
+import { CircleAlert, Wifi } from 'lucide-react';
 import Logo from './Logo';
 import { signIn, signUp } from '../lib/firestoreHelpers';
 import { 
@@ -328,6 +329,12 @@ export default function AuthForm({ onAuthSuccess }: AuthFormProps) {
             )}
           </button>
         </form>
+
+        {Capacitor.isNativePlatform() && (
+          <a href="#wifi" className="btn-secondary mt-3 h-[52px] w-full">
+            <Wifi size={19} strokeWidth={2.4} /> Swipe over Wi-Fi, no account
+          </a>
+        )}
 
         {/* Footer */}
         <p className="text-center text-xs text-gray-500 mt-4 sm:mt-6">

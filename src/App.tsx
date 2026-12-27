@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { lazy, Suspense, useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { auth } from './lib/firebase';
@@ -13,8 +13,13 @@ import Matches from './pages/Matches';
 import MySwipes from './pages/MySwipes';
 import Connections from './pages/Connections';
 import MyContributions from './pages/MyContributions';
+import { isGuest, wifiOnly } from './wifi/room';
+
+const WifiRoom = lazy(() => import('./wifi/WifiRoom'));
+const inWifiRoom = () => isGuest || wifiOnly || window.location.hash === '#wifi';
 
 function App() {
+  const [wifi, setWifi] = useState(inWifiRoom);
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -27,6 +32,22 @@ function App() {
 
     return () => unsubscribe();
   }, []);
+
+  useEffect(() => {
+    const update = () => setWifi(inWifiRoom());
+    window.addEventListener('hashchange', update);
+    return () => window.removeEventListener('hashchange', update);
+  }, []);
+
+  if (wifi) {
+    return (
+      <ErrorBoundary>
+        <Suspense fallback={null}>
+          <WifiRoom />
+        </Suspense>
+      </ErrorBoundary>
+    );
+  }
 
   if (loading) {
     return (

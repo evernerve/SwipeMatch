@@ -34,6 +34,7 @@ The screens are real, captured from the app running on local Firebase emulators.
 - **Friends only.** You connect by username, and your swipes and matches stay between friends
 - **Add your own**, through a form or by pasting an AI assistant's answer to a ready-made prompt (no AI API or key involved)
 - **Start a category over** with a friend, once you both agree
+- **Swipe over Wi-Fi** with people in the same place: no account, no internet
 - **Install it** from the browser, or build it as an Android app
 
 ## How it works
@@ -72,11 +73,13 @@ Open <http://localhost:5173> and log in as `alex` or `sam` with password `demo-p
 
 The same code runs as an Android app through [Capacitor](https://capacitorjs.com). It needs Android 8.0 or newer.
 
-**Release build on GitHub:** add three repository secrets, then run the *Android app* workflow. It publishes a signed `SwipeMatch.apk` as a release.
+**Swipe over Wi-Fi:** one person starts a room in the Android app. Everyone else on the same Wi-Fi or hotspot scans the QR code and joins in the browser, on Android or iPhone. The phone that started the room hands out the app and keeps the swipes in memory until the room ends. The cards come from the curated catalogue, with drawn pictures when there is no internet. Guest Wi-Fi networks that keep devices apart don't work; use a hotspot there. Traffic inside the room is not encrypted.
+
+**Release build on GitHub:** add the repository secrets below, then run the *Android app* workflow. It publishes a signed `SwipeMatch.apk` as a release.
 
 | Secret | Content |
 |---|---|
-| `FIREBASE_ENV` | The whole content of your `.env` file |
+| `FIREBASE_ENV` | The whole content of your `.env` file. Leave it out for an app with Wi-Fi rooms only |
 | `ANDROID_KEYSTORE_BASE64` | A PKCS12 signing key with the alias `swipematch`, base64 encoded |
 | `ANDROID_KEYSTORE_PASSWORD` | Its password |
 

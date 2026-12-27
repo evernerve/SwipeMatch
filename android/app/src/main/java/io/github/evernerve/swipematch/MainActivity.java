@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(WifiRoomPlugin.class);
         super.onCreate(savedInstanceState);
         // The back button goes to the previous page first, then leaves the app
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {

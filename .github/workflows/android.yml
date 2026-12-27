@@ -27,11 +27,11 @@ jobs:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          for name in FIREBASE_ENV ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD; do
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD; do
             [ -n "${!name}" ] || { echo "::error::The repository secret $name is missing"; exit 1; }
           done
+          # Without Firebase settings the app has Wi-Fi rooms only
           printf '%s\n' "$FIREBASE_ENV" > .env
-          grep -q '^VITE_FIREBASE_API_KEY=.' .env || { echo "::error::FIREBASE_ENV has no VITE_FIREBASE_API_KEY"; exit 1; }
           base64 -d <<< "$ANDROID_KEYSTORE_BASE64" > "$RUNNER_TEMP/release.p12"
 
       - run: npm ci
