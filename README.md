@@ -35,7 +35,7 @@ The screens are real, captured from the app running on local Firebase emulators.
 - **Add your own**, through a form or by pasting an AI assistant's answer to a ready-made prompt (no AI API or key involved)
 - **Start a category over** with a friend, once you both agree
 - **Swipe over Wi-Fi** with people in the same place: no account, no internet
-- **Install it** from the browser, or build it as an Android app
+- **Install it** from the browser, or [download the Android app](https://github.com/evernerve/SwipeMatch/releases/latest) for Wi-Fi rooms
 
 ## How it works
 
