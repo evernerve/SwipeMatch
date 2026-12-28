@@ -5,11 +5,13 @@ import { CategoryProvider, useCategory } from '../context/CategoryContext';
 import Avatar from '../components/Avatar';
 import CategorySelector from '../components/CategorySelector';
 import Deck from '../components/Deck';
+import FilterButton from '../components/FilterButton';
 import ItemFacts from '../components/ItemFacts';
 import Logo from '../components/Logo';
 import Moment from '../components/Moment';
 import Spinner from '../components/Spinner';
 import { SwipeDirection } from '../components/SwipeCard';
+import { applyFilters, countOf, Selection } from '../lib/filters';
 import { SwipeItem } from '../types/categories';
 import { catalogue, RoomItem } from './catalogue';
 import { canHost, checkCode, hostPlugin, isGuest, RoomLink, useRoom, wifiOnly } from './room';
@@ -110,7 +112,7 @@ function Entrance({ onEnter }: { onEnter: (link: RoomLink, name: string) => void
 }
 
 function Room({ link, name, onEnd }: { link: RoomLink; name: string; onEnd: () => void }) {
-  const { me, ready, lost, add, names, swipes } = useRoom(link.code);
+  const { me, ready, lost, add, names, swipes, filters } = useRoom(link.code);
   const { activeCategory, setActiveCategory } = useCategory();
   const [page, setPage] = useState<'swipe' | 'matches'>('swipe');
   const [inviting, setInviting] = useState(canHost);
@@ -123,13 +125,18 @@ function Room({ link, name, onEnd }: { link: RoomLink; name: string; onEnd: () =
     if (ready && names.get(me) !== name) add({ type: 'join', id: me, name });
   }, [ready, me, name]);
 
+  const selection = filters[activeCategory];
+  const filterKey = JSON.stringify(selection ?? {});
+  const unswiped = () => catalogue.filter((item) => item.category === activeCategory && !swipes.get(item.id)?.has(me)).reverse();
+  const changeFilter = (next: Selection) => add({ type: 'filter', category: activeCategory, selection: next });
+
   // The cards I have not swiped yet; the last one is on top
   useEffect(() => {
     if (!ready) return;
-    const left = catalogue.filter((item) => item.category === activeCategory && !swipes.get(item.id)?.has(me)).reverse();
+    const left = applyFilters(activeCategory, unswiped(), selection);
     setDeck(left);
     setIndex(left.length - 1);
-  }, [ready, activeCategory]);
+  }, [ready, activeCategory, filterKey]);
 
   const pictures = usePhotos(activeCategory);
   const show = <T extends SwipeItem>(item: T): T => ({ ...item, image: pictures[item.id] ?? item.image });
@@ -196,8 +203,18 @@ function Room({ link, name, onEnd }: { link: RoomLink; name: string; onEnd: () =
             items={deck.map(show)}
             index={index}
             onSwipe={swiped}
-            empty={<p className="mt-2 max-w-[260px] text-gray-500">Try another category, or see what you have in common.</p>}
-          />
+            emptyTitle={countOf(selection) ? 'No more cards here' : undefined}
+            empty={countOf(selection) ? (
+              <>
+                <p className="mb-6 mt-2 max-w-[260px] text-gray-500">You've seen everything that fits the room's filters.</p>
+                <button onClick={() => changeFilter({})} className="btn-secondary">Clear filters</button>
+              </>
+            ) : (
+              <p className="mt-2 max-w-[260px] text-gray-500">Try another category, or see what you have in common.</p>
+            )}
+          >
+            <FilterButton key={activeCategory} category={activeCategory} items={unswiped()} selection={selection} onChange={changeFilter} note="They count for everyone in the room" />
+          </Deck>
         </main>
       ) : (
         <main className="flex-1 pb-8">

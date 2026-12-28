@@ -10,13 +10,14 @@ interface DeckProps {
   index: number;
   loading?: boolean;
   onSwipe: (direction: SwipeDirection, item: SwipeItem, index: number) => void;
-  /** Shown under "That's everything" */
+  emptyTitle?: string;
+  /** Shown under the title when no cards are left */
   empty: ReactNode;
-  /** An extra button between Pass and Like */
+  /** Extra buttons between Pass and Like */
   children?: ReactNode;
 }
 
-export default function Deck({ items, index: currentIndex, loading = false, onSwipe, empty, children }: DeckProps) {
+export default function Deck({ items, index: currentIndex, loading = false, onSwipe, emptyTitle = "That's everything", empty, children }: DeckProps) {
   const topCard = useRef<SwipeCardHandle>(null);
   const canSwipe = currentIndex >= 0;
 
@@ -29,7 +30,7 @@ export default function Deck({ items, index: currentIndex, loading = false, onSw
           <>
             {!canSwipe && (
               <div className="animate-rise absolute inset-0 flex flex-col items-center justify-center text-center">
-                <h2 className="text-[28px] font-bold tracking-[-0.03em]">That's everything</h2>
+                <h2 className="text-[28px] font-bold tracking-[-0.03em]">{emptyTitle}</h2>
                 {empty}
               </div>
             )}
@@ -51,7 +52,7 @@ export default function Deck({ items, index: currentIndex, loading = false, onSw
         )}
       </div>
 
-      <div className="flex items-center justify-center gap-5 pb-4 pt-9">
+      <div className="flex items-center justify-center gap-4 pb-4 pt-9">
         <button
           onClick={() => topCard.current?.swipe('left')}
           disabled={!canSwipe}

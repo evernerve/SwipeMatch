@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Capacitor, registerPlugin } from '@capacitor/core';
+import { Filters, Selection } from '../lib/filters';
+import { CategoryType } from '../types/categories';
 
 /** The room is a list of these. Every phone reads the list and works out the matches itself. */
 export type RoomEvent =
   | { type: 'join'; id: string; name: string }
-  | { type: 'swipe'; id: string; item: string; liked: boolean };
+  | { type: 'swipe'; id: string; item: string; liked: boolean }
+  /** Everyone in the room swipes on the same cards, so the newest filter counts for all */
+  | { type: 'filter'; category: CategoryType; selection: Selection };
 
 export interface RoomLink {
   url: string;
@@ -110,14 +114,16 @@ export function useRoom(code: string) {
   const state = useMemo(() => {
     const names = new Map<string, string>();
     const swipes = new Map<string, Map<string, boolean>>(); // item, then person
+    const filters: Filters = {};
     for (const event of [...(events ?? []), ...waiting]) {
       if (event.type === 'join') names.set(event.id, String(event.name).slice(0, 30));
       if (event.type === 'swipe') {
         if (!swipes.has(event.item)) swipes.set(event.item, new Map());
         swipes.get(event.item)!.set(event.id, event.liked === true);
       }
+      if (event.type === 'filter') filters[event.category] = event.selection;
     }
-    return { names, swipes };
+    return { names, swipes, filters };
   }, [events, waiting]);
 
   return { me, ready: events !== null, lost, add, ...state };
