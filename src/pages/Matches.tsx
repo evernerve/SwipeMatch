@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, Users } from 'lucide-react';
 import { Match, subscribeToMatches, getConnections } from '../lib/firestoreHelpers';
+import { orPoster } from '../lib/poster';
 import { auth } from '../lib/firebase';
 import { useCategory } from '../context/CategoryContext';
 import AvatarPair from '../components/AvatarPair';
@@ -99,7 +100,7 @@ export default function Matches() {
           return (
             <article key={`${item.id}-${match.userIds.join()}`} className="panel animate-rise">
               <div className="relative h-52">
-                <img src={item.image} alt={item.name} className="h-full w-full object-cover" loading="lazy" />
+                <img {...orPoster(item)} alt={item.name} className="h-full w-full object-cover" loading="lazy" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
                 <div className="absolute inset-x-5 bottom-4 text-white">
                   <h2 className="text-[25px] font-bold leading-tight tracking-[-0.03em]">{item.name}</h2>

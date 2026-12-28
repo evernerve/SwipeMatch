@@ -13,7 +13,8 @@ import Spinner from '../components/Spinner';
 import { SwipeDirection } from '../components/SwipeCard';
 import { applyFilters, countOf, Selection } from '../lib/filters';
 import { SwipeItem } from '../types/categories';
-import { catalogue, RoomItem } from './catalogue';
+import { catalogue, RoomItem, shuffled } from './catalogue';
+import { orPoster } from '../lib/poster';
 import { canHost, checkCode, hostPlugin, isGuest, RoomLink, useRoom, wifiOnly } from './room';
 
 const leave = () => {
@@ -125,9 +126,10 @@ function Room({ link, name, onEnd }: { link: RoomLink; name: string; onEnd: () =
     if (ready && names.get(me) !== name) add({ type: 'join', id: me, name });
   }, [ready, me, name]);
 
+  const cards = useMemo(() => shuffled(link.code), [link.code]);
   const selection = filters[activeCategory];
   const filterKey = JSON.stringify(selection ?? {});
-  const unswiped = () => catalogue.filter((item) => item.category === activeCategory && !swipes.get(item.id)?.has(me)).reverse();
+  const unswiped = () => cards.filter((item) => item.category === activeCategory && !swipes.get(item.id)?.has(me)).reverse();
   const changeFilter = (next: Selection) => add({ type: 'filter', category: activeCategory, selection: next });
 
   // The cards I have not swiped yet; the last one is on top
@@ -138,9 +140,6 @@ function Room({ link, name, onEnd }: { link: RoomLink; name: string; onEnd: () =
     setIndex(left.length - 1);
   }, [ready, activeCategory, filterKey]);
 
-  const pictures = usePhotos(activeCategory);
-  const show = <T extends SwipeItem>(item: T): T => ({ ...item, image: pictures[item.id] ?? item.image });
-
   const others = useMemo(() => [...names].filter(([id]) => id !== me), [names, me]);
   const matches = useMemo(
     () =>
@@ -150,6 +149,14 @@ function Room({ link, name, onEnd }: { link: RoomLink; name: string; onEnd: () =
         .sort((a, b) => b.fans.length - a.fans.length),
     [swipes, names, me]
   );
+
+  // Only the next cards, so a phone never loads the whole catalogue
+  const inSight = useMemo(
+    () => [...deck.slice(Math.max(0, index - 4), index + 1), ...matches.map(({ item }) => item)],
+    [deck, index, matches]
+  );
+  const pictures = usePhotos(inSight);
+  const show = <T extends SwipeItem>(item: T): T => ({ ...item, image: pictures[item.id] ?? item.image });
 
   useEffect(() => {
     if (!ready) return;
@@ -225,7 +232,7 @@ function Room({ link, name, onEnd }: { link: RoomLink; name: string; onEnd: () =
               {matches.map(({ item, fans }) => (
                 <article key={item.id} className="panel animate-rise">
                   <div className="relative h-52">
-                    <img src={show(item).image} alt="" className="h-full w-full object-cover" />
+                    <img {...orPoster(show(item))} alt="" className="h-full w-full object-cover" />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-transparent" />
                     <div className="absolute inset-x-5 bottom-4 text-white">
                       <h2 className="text-[25px] font-bold leading-tight tracking-[-0.03em]">{item.name}</h2>
@@ -327,14 +334,17 @@ function Gone() {
 }
 
 /** Real photos replace the drawn ones as they arrive. Without internet nothing changes. */
-function usePhotos(category: string) {
+function usePhotos(items: RoomItem[]) {
   const [photos, setPhotos] = useState<Record<string, string>>({});
+  const asked = useRef(new Set<string>());
   useEffect(() => {
-    for (const { id, photo } of catalogue.filter((item) => item.category === category)) {
+    for (const { id, photo } of items) {
+      if (!photo || asked.current.has(id)) continue;
+      asked.current.add(id);
       const image = new Image();
       image.onload = () => setPhotos((all) => ({ ...all, [id]: photo }));
       image.src = photo;
     }
-  }, [category]);
+  }, [items]);
   return photos;
 }

@@ -30,7 +30,8 @@ The screens are real, captured from the app running on local Firebase emulators.
 
 - **Swipe** by drag or button, and turn a card over for the details
 - **Match live.** When a friend likes the same thing, both phones say so, including for likes made before you became friends
-- **Four kinds of plans**: hikes, movies, series and restaurants
+- **Four kinds of plans**: hikes, movies, series and restaurants, with more than 350 cards ready to swipe
+- **Filter the deck** by difficulty, distance, genre, length, cuisine and more. In a Wi-Fi room the filter counts for everyone
 - **Friends only.** You connect by username, and your swipes and matches stay between friends
 - **Add your own**, through a form or by pasting an AI assistant's answer to a ready-made prompt (no AI API or key involved)
 - **Start a category over** with a friend, once you both agree
@@ -93,7 +94,7 @@ The *Android test* workflow logs in, swipes and matches on Android 13 and 16 emu
 
 | Command | What it does |
 |---|---|
-| `npm test` | Unit tests for the quick-add parser |
+| `npm test` | Unit tests for the cards, the filters and the quick-add parser |
 | `npm run test:rules` | Security-rule tests on the Firestore emulator |
 | `npm run lint` | ESLint |
 | `npm run build` | Type-check and production build |
@@ -111,6 +112,13 @@ node scripts/demo/film/stills.mjs                   # hero, store and preview pi
 scripts/demo/film/publish.sh .film/film.mp4         # write docs/media
 ```
 
+### Where the cards come from
+
+- **Hikes** around Munich: most routes are the shortest walk to the summit on paths from [OpenStreetMap](https://www.openstreetmap.org/copyright) (via [Overture Maps](https://overturemaps.org)), or a loop around a lake or a signed trail. The climb comes from the [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) elevation data. Check conditions and a proper map before you go.
+- **Restaurants**: OpenStreetMap, © OpenStreetMap contributors, under the [ODbL](https://opendatacommons.org/licenses/odbl/).
+- **Films and series**: facts from [Wikidata](https://www.wikidata.org), descriptions written for this app.
+- **Mountain photos**: Wikimedia Commons. The author and licence are on the back of each card. Cards without a photo get a drawn picture.
+
 ## Limitations
 
 - A signed-out visitor who already knows a username can look up that account's email address. Username-only login needs this without a server.
@@ -121,4 +129,4 @@ scripts/demo/film/publish.sh .film/film.mp4         # write docs/media
 
 ## License
 
-[MIT](LICENSE). The demo photos are CC BY 2.0, credited in [scripts/demo/photos/CREDITS.md](scripts/demo/photos/CREDITS.md).
+[MIT](LICENSE) for the code. Card data and photos keep the licences named under [Where the cards come from](#where-the-cards-come-from). The demo photos are CC BY 2.0, credited in [scripts/demo/photos/CREDITS.md](scripts/demo/photos/CREDITS.md).

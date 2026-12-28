@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, Trash2, X } from 'lucide-react';
+import { orPoster } from '../lib/poster';
 import { auth, db } from '../lib/firebase';
 import { collection, getDocs, doc, deleteDoc, query, where } from 'firebase/firestore';
 import { getItem } from '../lib/firestoreHelpers';
@@ -179,7 +180,7 @@ export default function MySwipes() {
             <div className="grid gap-2.5 md:grid-cols-2">
               {group.map(({ itemId, item, liked }) => (
                 <div key={itemId} className="panel flex items-center gap-3.5 p-2.5 pr-3">
-                  <img src={item!.image} alt="" loading="lazy" className={`h-[68px] w-[68px] shrink-0 rounded-[18px] object-cover ${liked ? '' : 'grayscale'}`} />
+                  <img {...orPoster(item!)} alt="" loading="lazy" className={`h-[68px] w-[68px] shrink-0 rounded-[18px] object-cover ${liked ? '' : 'grayscale'}`} />
                   <div className="min-w-0 flex-1">
                     <h3 className="truncate text-[16px] font-semibold tracking-tight">{item!.name}</h3>
                     <ItemFacts item={item!} className="mt-1 max-h-5 overflow-hidden text-[13px] text-gray-500" />

@@ -33,7 +33,7 @@ function factsFor(item: SwipeItem): Fact[] {
   if (isRestaurantData(data)) {
     return present([
       data.rating > 0 && [Star, data.rating.toFixed(1)],
-      [Wallet, data.priceRange],
+      !!data.priceRange && [Wallet, data.priceRange],
       [MapPin, data.location],
     ]);
   }

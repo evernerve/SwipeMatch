@@ -52,7 +52,7 @@ export interface HikeData {
   elevationGainM: number;
   location: string;
   distanceFromMunichKm: number;
-  publicTransportTime: number;
+  publicTransportTime?: number;  // minutes
   scenery: string;
   pathType: string;
   specialFeature?: string;
@@ -100,7 +100,7 @@ export interface TVData {
 export interface RestaurantData {
   restaurantName: string;
   cuisine: string[];
-  priceRange: '€' | '€€' | '€€€' | '€€€€';
+  priceRange?: '€' | '€€' | '€€€' | '€€€€';
   location: string;
   address: string;
   rating: number;  // 0-5
@@ -114,12 +114,19 @@ export interface RestaurantData {
   yelpId?: string;
 }
 
+/** Where a picture or the facts come from, shown on the back of the card */
+export interface Credit {
+  text: string;
+  url?: string;
+}
+
 // Generic Swipe Item Interface
 export interface SwipeItem {
   id: string;
   category: CategoryType;
   name: string;  // Universal field
-  image: string;  // Universal field (poster for movies, photo for restaurants)
+  image: string;  // Universal field (poster for movies, photo for restaurants), empty for a drawn one
+  credits?: Credit[];
   description: string;  // Universal short description
   categoryData: HikeData | MovieData | TVData | RestaurantData;
   createdBy?: string;  // userId of creator (for user contributions)
@@ -141,7 +148,7 @@ export function isTVData(data: any): data is TVData {
 }
 
 export function isRestaurantData(data: any): data is RestaurantData {
-  return data && typeof data === 'object' && 'cuisine' in data && 'priceRange' in data && 'address' in data;
+  return data && typeof data === 'object' && 'cuisine' in data && 'address' in data;
 }
 
 // Helper to get category from item

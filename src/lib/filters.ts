@@ -130,7 +130,11 @@ export function filterGroups(category: CategoryType, items: SwipeItem[], selecti
         .map((id) => ({ id, label: id, test: () => false }));
       return { ...group, options: [...useful.slice(0, 14), ...useful.slice(14).filter((option) => chosen.includes(option.id)), ...gone] };
     })
-    .filter((group) => group.options.length > 1 || selection[group.id]?.length);
+    .filter((group) => {
+      // A filter for something most cards do not tell would only hide them
+      const known = items.filter((item) => group.options.some((option) => option.test(item))).length;
+      return (group.options.length > 1 && known * 2 >= items.length) || selection[group.id]?.length;
+    });
 }
 
 /** One of the chosen options in every group has to fit. Nothing chosen in a group means anything goes. */

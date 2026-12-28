@@ -1,6 +1,7 @@
 import { ReactNode, useRef, useState } from 'react';
 import { ChevronDown, Info, X } from 'lucide-react';
 import { SwipeItem, isHikeData, isMovieData, isTVData, isRestaurantData } from '../types/categories';
+import { orPoster } from '../lib/poster';
 import ItemFacts, { tagsFor } from './ItemFacts';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -59,7 +60,7 @@ function Details({ item }: { item: SwipeItem }) {
         {data.highlights && data.highlights.length > 0 && <Section title="Highlights"><List items={data.highlights} /></Section>}
         <Table rows={[
           ['From Munich', `${data.distanceFromMunichKm} km`],
-          ['Public transport', `${data.publicTransportTime} min`],
+          ['Public transport', data.publicTransportTime ? `${data.publicTransportTime} min` : undefined],
           ['Trail type', data.pathType],
           ['Scenery', data.scenery],
         ]} />
@@ -94,6 +95,7 @@ function Details({ item }: { item: SwipeItem }) {
         {data.ambiance?.length > 0 && <Section title="Ambiance"><Pills items={data.ambiance} /></Section>}
         <Table rows={[
           ['Location', data.location],
+          ['Address', data.address],
           ['Price range', data.priceRange],
           ['Rating', data.rating > 0 ? `${data.rating.toFixed(1)}/5` : undefined],
           ['Phone', data.phone],
@@ -132,7 +134,7 @@ export default function CategoryCard({ item }: { item: SwipeItem }) {
           style={{ backfaceVisibility: 'hidden' }}
           {...flipOnTap(true)}
         >
-          <img src={item.image} alt={item.name} className="h-full w-full object-cover" draggable={false} decoding="async" />
+          <img {...orPoster(item)} alt={item.name} className="h-full w-full object-cover" draggable={false} decoding="async" />
           <div className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/85 via-black/45 to-transparent" />
           <div className="absolute inset-x-0 bottom-0 p-6 pb-7 text-white">
             <h2 className="text-[34px] font-bold leading-[1.05] tracking-[-0.035em]">{item.name}</h2>
@@ -156,12 +158,21 @@ export default function CategoryCard({ item }: { item: SwipeItem }) {
         >
           <div className="no-scrollbar h-full overflow-y-auto overscroll-contain pb-8" style={{ touchAction: 'pan-y' }}>
             <div className="relative h-52 cursor-pointer" {...flipOnTap(false)}>
-              <img src={item.image} alt="" className="h-full w-full object-cover" draggable={false} />
+              <img {...orPoster(item)} alt="" className="h-full w-full object-cover" draggable={false} />
               <div className="absolute inset-0 bg-gradient-to-t from-black/75 to-transparent to-70%" />
               <h2 className="absolute inset-x-6 bottom-4 text-[28px] font-bold leading-tight tracking-[-0.03em] text-white">{item.name}</h2>
             </div>
             <div className="px-6">
               <Details item={item} />
+              {item.credits && (
+                <p className="mt-5 text-[12px] leading-relaxed text-gray-400">
+                  {item.credits.map(({ text, url }) => (
+                    <span key={text} className="block">
+                      {url ? <a href={url} target="_blank" rel="noreferrer" className="underline" tabIndex={isFlipped ? 0 : -1}>{text}</a> : text}
+                    </span>
+                  ))}
+                </p>
+              )}
             </div>
           </div>
           <button

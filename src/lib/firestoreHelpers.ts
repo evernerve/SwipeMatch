@@ -19,10 +19,11 @@ import {
   onSnapshot,
 } from 'firebase/firestore';
 import { auth, db } from './firebase';
-import { CategoryType, SwipeItem, HikeData, MovieData, TVData, RestaurantData } from '../types/categories';
+import { CategoryType, Credit, SwipeItem, HikeData, MovieData, TVData, RestaurantData } from '../types/categories';
 
 // Types
 export interface Trail {
+  credits?: Credit[];
   id: string;
   name: string;
   image: string;
@@ -33,12 +34,12 @@ export interface Trail {
   elevationGainM: number;
   location: string;
   distanceFromMunichKm: number;
-  publicTransportTime: number; // minutes from Munich Hbf
+  publicTransportTime?: number; // minutes from Munich Hbf
   scenery: string;
   pathType: string;
-  specialFeature: string; // What makes this trail unique
-  detailedDescription: string; // Extended description for card back
-  highlights: string[]; // Key highlights/attractions
+  specialFeature?: string; // What makes this trail unique
+  detailedDescription?: string; // Extended description for card back
+  highlights?: string[]; // Key highlights/attractions
 }
 
 export interface UserProfile {
@@ -197,8 +198,8 @@ const getCategoryCollection = (category: CategoryType): string => {
  */
 export const toSwipeItem = (category: CategoryType, id: string, data: any): SwipeItem => {
   if (category === 'hikes' && !data.categoryData) {
-    const { name, image, description, ...categoryData } = data as Trail;
-    return { id, category, name, image, description, categoryData };
+    const { name, image, description, credits, ...categoryData } = data as Trail;
+    return { id, category, name, image, description, credits, categoryData };
   }
   return { ...data, id, category } as SwipeItem;
 };

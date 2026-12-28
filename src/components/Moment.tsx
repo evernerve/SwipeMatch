@@ -1,10 +1,11 @@
 import { animated, to, useSpring, useTrail } from '@react-spring/web';
 import { Heart } from 'lucide-react';
+import { orPoster } from '../lib/poster';
 import { SwipeItem } from '../types/categories';
 import Avatar from './Avatar';
 
 interface MomentProps {
-  item: Pick<SwipeItem, 'name' | 'image'>;
+  item: SwipeItem;
   friend: string;
   onClose: () => void;
   onSeeMatches: () => void;
@@ -33,7 +34,7 @@ export default function Moment({ item, friend, onClose, onSeeMatches }: MomentPr
       className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden px-6 text-white"
     >
       <animated.div className="absolute inset-0 bg-ink" style={{ opacity: shade }}>
-        <img src={item.image} alt="" className="absolute inset-0 h-full w-full scale-125 object-cover opacity-60 blur-3xl" />
+        <img {...orPoster(item)} alt="" className="absolute inset-0 h-full w-full scale-125 object-cover opacity-60 blur-3xl" />
         <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/30 to-ink/10" />
       </animated.div>
 
@@ -44,7 +45,7 @@ export default function Moment({ item, friend, onClose, onSeeMatches }: MomentPr
             className="absolute left-1/2 top-0 -ml-[92px] h-[264px] w-[184px] overflow-hidden rounded-[28px] border-[5px] border-white bg-gray-800 shadow-lift"
             style={card(side)}
           >
-            <img src={item.image} alt="" className="h-full w-full object-cover" />
+            <img {...orPoster(item)} alt="" className="h-full w-full object-cover" />
             <Avatar name={side < 0 ? 'You' : friend} friend={side > 0} className="absolute left-3 top-3 h-10 w-10 text-[16px] ring-[3px] ring-white" />
           </animated.div>
         ))}
